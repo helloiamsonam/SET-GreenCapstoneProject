@@ -1,6 +1,5 @@
 package com.setgreen.services.usergroups.accesslevels;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -21,8 +20,6 @@ import com.setgreen.util.DataObject;
 @Service
 public class UserUnfound extends UserReference {
 	
-	@Autowired
-	public UserUnfound() {super();};
 	@Override
 	public RoleName getName() {
 		return RoleName.UNFOUND;
@@ -42,11 +39,6 @@ public class UserUnfound extends UserReference {
 		return forbiddenAccess(u);
 	}
 	
-	@Override
-	public ResponseBody<User> manageUser(User u) {
-		return forbiddenAccess(u);
-	}
-
 	@Override
 	public ResponseBody<Game> createGame(Authentication auth, Game g) {
 		return forbiddenAccess(g);
@@ -100,16 +92,6 @@ public class UserUnfound extends UserReference {
 	@Override
 	public ResponseBody<EventDay> removeEventDay(EventDay d) {
 		return forbiddenAccess(d);
-	}
-
-	@Override
-	public ResponseBody<User> updateProfile(User u) {
-		return forbiddenAccess(u);
-	}
-
-	@Override
-	public ResponseBody<User> updtePassword(User u, User u2) {
-		return forbiddenAccess(u);
 	}
 
 	@Override

@@ -1,19 +1,10 @@
 package com.setgreen.controller;
 
-import static com.setgreen.security.SecurityConstants.TOKEN_PREFIX;
-
-import javax.validation.Valid;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,173 +13,127 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.setgreen.model.ResponseBody;
+import com.setgreen.model.RoleName;
 import com.setgreen.model.SignUpForm;
 import com.setgreen.model.User;
 import com.setgreen.payload.JWTLoginSuccessResponse;
 import com.setgreen.payload.LoginRequest;
 import com.setgreen.payload.PasswordChangeRequest;
 import com.setgreen.security.JwtTokenProvider;
-import com.setgreen.services.MapValidationErrorService;
 import com.setgreen.services.UserService;
-import com.setgreen.services.implementation.CustomUserDetailsService;
 import com.setgreen.util.DataObject;
-import com.setgreen.util.Debugger;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 /**
- * @author Brendon LeBaron and Sonam Gurang
- * Controller for user interaction. Not security checked
+ * Sign in, invitations, passwords and profile.
  */
-@CrossOrigin
 @RestController
-@RequestMapping("api/auth/")
+@RequestMapping("/api/auth/")
+@RequiredArgsConstructor
 public class UserController {
-	@Autowired
-	ControllerAssistant hlp;
-    @Autowired
-    private UserService userService;
 
-    @Autowired
-    private MapValidationErrorService mapValidationErrorService;
-
-    @Autowired
-    private JwtTokenProvider tokenProvider;
-
-    @Autowired
-    private CustomUserDetailsService ud;
-
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    private final ControllerAssistant hlp;
+    private final UserService userService;
+    private final JwtTokenProvider tokenProvider;
+    private final AuthenticationManager authenticationManager;
 
     /**
-     * @param loginRequest Takes a Username and Password
-     * @param result For binding result of request
-     * @return ResponseEntity that asks to either verify email, or a JWT login token
+     * Regular sign in, for verified users.
+     *
+     * @return a JWT, or 400 when the credentials are wrong or the account is not verified yet
      */
     @PostMapping("login")
-    public ResponseEntity<?> authenticateuser(@Valid @RequestBody LoginRequest loginRequest, BindingResult result){
-
-        ResponseEntity<?> errorMap = mapValidationErrorService.MapValidationService(result);
-        if (errorMap != null) return errorMap;
-
-         ResponseBody<User> rb = userService.loginAttempt(loginRequest);
-         User user = null;
-         if(rb.getHttpStatusCode() == HttpStatus.ACCEPTED.value()) {
-        	 user = rb.getResult();
-         }
-        
-         if(user == null) return new ResponseEntity<>("Username not found. Please enter correct username.",HttpStatus.BAD_REQUEST);
-         if(user.getTmpPwd() != 0) {
- 			userService.zeroTempPassword(user.getEmail());
- 		}
-            if (user.getVerified()) {
-                Authentication authentication = authenticationManager.authenticate(
-                        new UsernamePasswordAuthenticationToken(
-                        		loginRequest.getUsername(),
-                                loginRequest.getPassword()
-                        )
-                );
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-                String jwt = TOKEN_PREFIX + tokenProvider.generateToken(authentication);
-                return ResponseEntity.ok(new JWTLoginSuccessResponse(true, jwt, authentication.getAuthorities().toArray()));
-            }
-
-            return new ResponseEntity<>("Please verify your email first",HttpStatus.BAD_REQUEST);
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest) {
+        Authentication authentication = authenticate(loginRequest);
+        if (authentication == null) {
+            return new ResponseEntity<>("Invalid username or password", HttpStatus.BAD_REQUEST);
+        }
+        User user = userService.fetchByEmail(authentication.getName()).getResult();
+        if (!user.hasVerifiedEmail()) {
+            return new ResponseEntity<>("Please verify your email first", HttpStatus.BAD_REQUEST);
+        }
+        // The user remembered their password: any pending reset link is no longer needed.
+        userService.clearPasswordReset(user.getEmail());
+        return ResponseEntity.ok(token(authentication));
     }
-    
+
     /**
-     * Login using a get request that only accepts non-verified users. After you do this you **REALLY** need to update the users password, but we don't force that to be done innately here.
-     * Side note we could most likely do a "forgot password" by de-verifing and re-sending a verification email. It's a bit hacky/lazy, but it'd work.
-     * @param loginRequest Username and Password
-     * @param result For binding result
-     * @return A message saying email is already verified or a JWT token
+     * First sign in from the invitation email, with the one-time password it contains.
+     * Only works while the account is not verified; the user then sets their own password.
      */
-    @GetMapping("login")
-    public ResponseEntity<?> firstTimeLogin(@RequestParam(value="u") String u, @RequestParam(value="p") String p) {
-    	LoginRequest loginRequest = new LoginRequest();//Hacks on hacks.
-    	loginRequest.setPassword(p);
-    	loginRequest.setUsername(u);
-    	 ResponseBody<User> rb = userService.loginAttempt(loginRequest);
-         Debugger.cout(rb.toString());
-         User usr = null;
-         UserDetails uds = null;
-         if(rb.getHttpStatusCode() == HttpStatus.ACCEPTED.value()) {
-        	 usr = rb.getResult();
-        	 uds = ud.loadUserByUsername(usr.getEmail());
-         }
-    	try {
-    		//To get around null checking we test to see if the user is not verified.
-    		//If the user is not verified or their value is null we throw an error and the catch allows them to log in.
-    		if(!usr.getVerified()) {
-    			throw new Exception("User Not Verified");
-    		}
-    	}
-    	catch(Exception e) {
-    		Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                    		loginRequest.getUsername(),
-                            loginRequest.getPassword()
-                    )
-            );
+    @PostMapping("login/invite")
+    public ResponseEntity<?> firstTimeLogin(@Valid @RequestBody LoginRequest loginRequest) {
+        Authentication authentication = authenticate(loginRequest);
+        if (authentication == null) {
+            return new ResponseEntity<>("Invalid or expired invitation", HttpStatus.BAD_REQUEST);
+        }
+        if (userService.fetchByEmail(authentication.getName()).getResult().hasVerifiedEmail()) {
+            return new ResponseEntity<>("Email already verified", HttpStatus.BAD_REQUEST);
+        }
+        return ResponseEntity.ok(token(authentication));
+    }
 
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            String jwt = TOKEN_PREFIX + tokenProvider.generateToken(authentication);
-            
-            return ResponseEntity.ok(new JWTLoginSuccessResponse(true, jwt, authentication.getAuthorities().toArray()));
-    	}
-    	return new ResponseEntity<>("Email already verified",HttpStatus.BAD_REQUEST);
+    /** Body: {"email": "..."}. Always answers 202 so it cannot be used to discover accounts. */
+    @PostMapping("forgotPassword")
+    public ResponseBody<Void> forgotPassword(@RequestBody User u) {
+        userService.forgotPassword(u.getEmail());
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(),
+                "If an account exists for this email, a reset link has been sent", null);
     }
-    @PostMapping("forgotPassword") //{"email":someText}
-    public void forgotMePassword(@RequestBody User u) {
-    	userService.forgotPassword(u.getEmail());
+
+    /** Body: {"newPassword": "...", "accessKey": "token from the emailed link"}. */
+    @PostMapping("resetPassword")
+    public ResponseBody<User> resetPassword(@Valid @RequestBody PasswordChangeRequest p) {
+        return userService.resetForgotPassword(p);
     }
-    @PostMapping("resetPassword") //{"newPassword"="new account password", "accessKey"="pwd from url"}
-    public ResponseBody<User> resetPassword(@RequestBody PasswordChangeRequest p){
-    	return userService.resetForgotPassword(p);
+
+    /** Checks a reset link: .../resetPassword?pwd=[token]. */
+    @GetMapping("resetPassword")
+    public ResponseBody<User> checkResetToken(@RequestParam("pwd") String pwd) {
+        return userService.getByResetToken(pwd);
     }
-    @GetMapping("resetPassword") // .../resetPassword?pwd=[tempPassword]
-    public ResponseBody<User> resetPassword(@RequestParam("pwd") String pwd){
-	     ResponseBody<User> rb = userService.getByTmpPwd(pwd);
-	     User u = rb.getResult();
-	     u.setPassword("-");
-	     rb.setResult(u);
-	     return rb;
-    }
-    /**
-     * @param u User object with the new password already set
-     * @return ResponseEntity
-     */
+
+    /** Sets the signed-in user's password. Body: {"password": "..."}. */
     @PostMapping("setPassword")
-    public ResponseBody<User> updatePassword(@RequestBody User u, Authentication auth){
-    	User u2 = new User();
-    	if(auth.isAuthenticated())
-    		u2.setEmail(auth.getName());
-    	return userService.updatePassAndVerify(u, u2);
-    }
-    
-    @PostMapping("edit")
-    public ResponseBody<User> editDetails(@RequestBody User u, Authentication auth){
-    	u.setEmail(auth.getName());
-    	return userService.updateProfile(u);
+    public ResponseBody<User> updatePassword(@RequestBody User u, Authentication auth) {
+        return userService.updatePassAndVerify(auth.getName(), u.getPassword());
     }
 
-    /**
-     * @param newUser New user object, must not be blank.
-     * @param result for error binding
-     * @return ResponseEntity that represents the status of the registration attempt
-     */
-    @PostMapping("createuser")
-    public ResponseBody<User> addNewUser(@Valid @RequestBody SignUpForm suf, Authentication auth, BindingResult result) {
-    	return hlp.getRoleByBest(auth).inviteUser(suf);
+    /** Updates the signed-in user's first and last name. */
+    @PostMapping("edit")
+    public ResponseBody<User> editDetails(@RequestBody User u, Authentication auth) {
+        return userService.updateProfile(auth.getName(), u);
     }
-    
-    /**
-     * @param s Email to search for
-     * @return Responsebody with a user by that email if it exists, null otherwise
-     */
-    //FIXME Remove or secure
+
+    /** Invites a user. Assignors can invite schedulers and assignors, admins anyone. */
+    @PostMapping("createuser")
+    public ResponseBody<User> addNewUser(@Valid @RequestBody SignUpForm suf, Authentication auth) {
+        return hlp.getRoleByBest(auth).inviteUser(suf);
+    }
+
+    /** Looks up a user by email. Users can look up themselves; assignors and admins anyone. */
     @PostMapping("find/email")
-    public ResponseBody<User> getByEmail(@RequestBody DataObject<String> s) {
-    	return userService.fetchByEmail(s.getData());
+    public ResponseBody<User> getByEmail(@RequestBody DataObject<String> s, Authentication auth) {
+        boolean self = auth.getName().equalsIgnoreCase(s.getData());
+        if (!self && hlp.getRoleByBest(auth).getName().userLevel() < RoleName.ASSIGNOR.userLevel()) {
+            return new ResponseBody<>(HttpStatus.FORBIDDEN.value(), "disallowed", null);
+        }
+        return userService.fetchByEmail(s.getData());
+    }
+
+    private Authentication authenticate(LoginRequest request) {
+        try {
+            return authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            return null;
+        }
+    }
+
+    private JWTLoginSuccessResponse token(Authentication authentication) {
+        String jwt = JwtTokenProvider.TOKEN_PREFIX + tokenProvider.generateToken(authentication);
+        return new JWTLoginSuccessResponse(true, jwt, authentication.getAuthorities().toArray());
     }
 }

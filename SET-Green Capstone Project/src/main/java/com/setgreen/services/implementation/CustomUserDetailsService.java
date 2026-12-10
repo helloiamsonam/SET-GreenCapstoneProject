@@ -1,6 +1,5 @@
 package com.setgreen.services.implementation;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -11,25 +10,28 @@ import com.setgreen.model.User;
 import com.setgreen.model.UserPrinciple;
 import com.setgreen.repositories.UserRepo;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
 
-   @Autowired
-   private UserRepo userRepo;
+    private final UserRepo userRepo;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+    @Transactional(readOnly = true)
+    public UserDetails loadUserByUsername(String username) {
         User user = userRepo.findByEmail(username);
-        if(user == null) new UsernameNotFoundException("User not found");
+        if (user == null) {
+            throw new UsernameNotFoundException("User not found");
+        }
         return UserPrinciple.build(user);
     }
 
-    //We need this when we find user by id while filtering
-    @Transactional
-    public UserDetails loadUserById(Long id){
-        User user = userRepo.findById(id).get();
-        if(user==null) new UsernameNotFoundException("User not found");
-        return UserPrinciple.build(user);
-
+    @Transactional(readOnly = true)
+    public UserDetails loadUserById(Long id) {
+        return userRepo.findById(id)
+                .map(UserPrinciple::build)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 }

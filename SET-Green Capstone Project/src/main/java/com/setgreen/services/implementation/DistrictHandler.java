@@ -1,6 +1,5 @@
 package com.setgreen.services.implementation;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -8,21 +7,23 @@ import com.setgreen.model.District;
 import com.setgreen.model.ResponseBody;
 import com.setgreen.repositories.DistrictRepo;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * @author Brendon LeBaron
  *
  */
 @Service
+@RequiredArgsConstructor
 public class DistrictHandler {
-	@Autowired
-	DistrictRepo dr;
+	private final DistrictRepo dr;
 	public ResponseBody<District> saveDistrict(District d){
 		try {
 			dr.save(d);
 			return new ResponseBody<District>(HttpStatus.ACCEPTED.value(), "Created new District", d);
 		}
 		catch(Exception e) {
-			return new ResponseBody<District>(HttpStatus.CONFLICT.value(), "Could not create district: "+e, d);
+			return new ResponseBody<District>(HttpStatus.CONFLICT.value(), "Could not create district", d);
 		}
 	}
 	public ResponseBody<District> deleteDistrict(District d) {

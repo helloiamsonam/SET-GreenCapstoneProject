@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -23,12 +22,13 @@ import com.setgreen.repositories.GameRepo;
 import com.setgreen.repositories.TeamsRepo;
 import com.setgreen.util.DataObject;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class GameHandler {
-	@Autowired
-	private GameRepo gr;
-	@Autowired
-	private TeamsRepo tr;
+	private final GameRepo gr;
+	private final TeamsRepo tr;
 	/**Attempts to save a game
 	 * @param g Game to save
 	 * @return ResponseBody result of attempting to save game
@@ -40,7 +40,7 @@ public class GameHandler {
 			return new ResponseBody<Game>(HttpStatus.ACCEPTED.value(), "Game Saved", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<Game>(HttpStatus.NOT_ACCEPTABLE.value(), "Did not save game "+e, g);
+			return new ResponseBody<Game>(HttpStatus.NOT_ACCEPTABLE.value(), "Did not save game", g);
 		}
 	}
 	@Transactional
@@ -87,7 +87,10 @@ public class GameHandler {
 				gr.updateRejected(g.getId(), true);
 			}
 			else {
-				gr.updateAccept(g.getId(), false);
+				Game current = gr.findById(g.getId()).orElseThrow();
+				if(current.isAwayAccepted()) {
+					return new ResponseBody<Game>(HttpStatus.CONFLICT.value(), "Game is already accepted, contact an assignor", g);
+				}
 				gr.updateUAcceptor(g.getId(), auth.getName());
 				gr.updateRejected(g.getId(), false);
 			}
@@ -95,7 +98,7 @@ public class GameHandler {
 			return new ResponseBody<Game>(HttpStatus.ACCEPTED.value(), "Game Rejected", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<Game>(HttpStatus.NOT_ACCEPTABLE.value(), "Could Not Reject Game: " + e, g);
+			return new ResponseBody<Game>(HttpStatus.NOT_ACCEPTABLE.value(), "Could Not Reject Game", g);
 		}
 	}
 	/**
@@ -105,7 +108,7 @@ public class GameHandler {
 	@Transactional
 	public ResponseBody<Long> adminVerifyGame(Authentication auth, Long g) {
 		try {
-			if(!gr.findById(g).get().isAwayAccepted()) {
+			if(!gr.findById(g).orElseThrow().isAwayAccepted()) {
 				gr.updateUAcceptor(g, auth.getName());
 				gr.updateAccept(g.longValue(), true);
 			}
@@ -114,7 +117,7 @@ public class GameHandler {
 			return new ResponseBody<Long>(HttpStatus.ACCEPTED.value(), "Game Verified", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<Long>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not verify game " + e, g);
+			return new ResponseBody<Long>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not verify game", g);
 		}
 	}
 
@@ -142,12 +145,11 @@ public class GameHandler {
 				gm.setAwayteamId(gm.getHometeamId()); //if we don't use hometeam id instead, if that's missing we crash
 			}
 			List<Game> g;
-			System.out.println(gm);
 			g = gr.getByTeamIds(gm.getHometeamId(), gm.getAwayteamId());
 			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
+			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games", null);
 		}
 	}
 	public ResponseBody<List<Game>> getGamesByTeamname(Teams s, boolean findAll) {
@@ -162,7 +164,7 @@ public class GameHandler {
 			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
+			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games", null);
 		}
 	}
 	
@@ -175,12 +177,11 @@ public class GameHandler {
 				gm.setAwayteamId(gm.getHometeamId()); //if we don't use hometeam id instead, if that's missing we crash
 			}
 			List<Game> g;
-			System.out.println(gm);
 			g = gr.getByGameExample(gm.getHometeamId(), gm.getAwayteamId(), gm.isApproved(), gm.isRejected());
 			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
+			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games", null);
 		}
 	}
 	
@@ -190,17 +191,6 @@ public class GameHandler {
 		g.setApproved(approved);
 		g.setRejected(rejected);
 		return getGamesId(g);
-	}
-	
-	public ResponseBody<List<Game>> getGamesRejected(Teams s){
-		try {
-			List<Game> g;
-			g = gr.findByHometeamIdOrAwayteamIdAndRejected(s.getId(), s.getId(), true);
-			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
-		}
-		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
-		}
 	}
 	
 	public ResponseBody<List<Game>> getGames(District d, boolean findAll){
@@ -230,17 +220,9 @@ public class GameHandler {
 		return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", gr.findAllVerifiedAndRejectedFalse());
 	}
 
-	public ResponseBody<Game> RequestReschedule(Game g) {
-		// TODO !RESCHEDULE!
-		return null;
-	}
-
+	/** @throws java.util.NoSuchElementException (answered as 404) when there is no such game */
 	public Game getGameById(DataObject<Long> id) {
-		return gr.findById(id.getData()).get();
-	}
-
-	public ResponseBody<List<Game>> JsonGetAll(){
-		return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", gr.findAllByAwayAcceptedTrueAndRejectedFalse());
+		return gr.findById(id.getData()).orElseThrow();
 	}
 
 	public Game getGameById(Long id) {
@@ -301,7 +283,7 @@ public class GameHandler {
 			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
+			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games", null);
 		}
 	}
 	public ResponseBody<List<Game>> getHomeGamesNoAdminV(School s) {
@@ -314,7 +296,7 @@ public class GameHandler {
 			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
+			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games", null);
 		}
 	}
 	public ResponseBody<List<Game>> unverifiedGames(School s) {
@@ -327,19 +309,19 @@ public class GameHandler {
 			return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", g);
 		}
 		catch(Exception e) {
-			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games "+e, null);
+			return new ResponseBody<List<Game>>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find games", null);
 		}
 	}
 	@Transactional
 	public ResponseBody<Game> validateModify(Game gm) {
 		try{
-			Game g = gr.findById(gm.getId()).get();
+			Game g = gr.findById(gm.getId()).orElseThrow();
 			g.setHasBeenEdited(false);
 			g.setHomeNotification(false);
-			return new ResponseBody<Game> (HttpStatus.ACCEPTED.value(), "", g);
+			return new ResponseBody<Game> (HttpStatus.ACCEPTED.value(), "Modification acknowledged", gr.save(g));
 		}
 		catch(Exception e) {
-			return new ResponseBody<Game>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find game "+e, gm);
+			return new ResponseBody<Game>(HttpStatus.NOT_ACCEPTABLE.value(), "Could not find game", gm);
 		}
 	}
 	public ResponseBody<List<Game>> getGamesIdModified(Teams t) {
@@ -347,17 +329,16 @@ public class GameHandler {
 	}
 	@Transactional
 	public ResponseBody<List<Game>> getGamesIdNotification(Game g) {
-		List<Game> gon_give_it_to_yah = gr.findByTeamIdAndNotifications(g.getHometeamId(), g.isHomeNotification(), g.isAwayNotification());
-		for(Game x : gon_give_it_to_yah) {
-			if(x.getHometeamId() == g.getHometeamId()) {
-				g.setHomeNotification(false);
+		List<Game> games = gr.findByTeamIdAndNotifications(g.getHometeamId(), g.isHomeNotification(), g.isAwayNotification());
+		for(Game x : games) {
+			if(java.util.Objects.equals(x.getHometeamId(), g.getHometeamId())) {
+				gr.updateHometeamNotification(x.getId(), false);
 			}
 			else {
-				g.setAwayNotification(false);
+				gr.updateAwayteamNotification(x.getId(), false);
 			}
-			gr.save(g);
 		}
-		return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", gon_give_it_to_yah);
+		return new ResponseBody<List<Game>>(HttpStatus.ACCEPTED.value(), "Found games", games);
 	}
 	public ResponseBody<DataObject<String>> getArbiterFormatted(){
 		Game g = new Game();
@@ -376,14 +357,14 @@ public class GameHandler {
 		for(Game _g : gms) {
 			Teams t, t2;
 			if(!sot.containsKey(_g.getHometeamId())) {
-				t = tr.findById(_g.getHometeamId()).get();
+				t = tr.findById(_g.getHometeamId()).orElseThrow();
 				sot.put(_g.getHometeamId(), t);
 			}
 			else {
 				t = sot.get(_g.getHometeamId());
 			}
 			if(!sot.containsKey(_g.getAwayteamId())) {
-				t2 = tr.findById(_g.getAwayteamId()).get();
+				t2 = tr.findById(_g.getAwayteamId()).orElseThrow();
 				sot.put(_g.getAwayteamId(), t2);
 			}
 			else {

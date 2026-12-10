@@ -1,32 +1,40 @@
 package com.setgreen.model;
 
+import java.util.HashSet;
 import java.util.Set;
 
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+
 /**
- * @author Brendon LeBaron
- *	School entity, has: Long Id, District districtName, String name, String address
+ * A school in a district. A school owns teams and its scheduling representatives hold roles for it.
  */
 @Data
 @Entity
 public class School {
-	
-	@Id
+
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-	@OneToMany()
-	private Set<Teams> teams;
-	@OneToMany()
-	private Set<Role> roles;
-	@ManyToOne()
-	private District district;
-	private String name;
-	private String address;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "school")
+    private Set<Teams> teams = new HashSet<>();
+
+    @ManyToOne
+    private District district;
+
+    private String name;
+    private String address;
 }

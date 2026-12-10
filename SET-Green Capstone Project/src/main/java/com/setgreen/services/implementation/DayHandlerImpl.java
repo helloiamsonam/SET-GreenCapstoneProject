@@ -1,6 +1,5 @@
 package com.setgreen.services.implementation;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -14,14 +13,22 @@ import com.setgreen.repositories.scheduling.EventDayRepo;
 import com.setgreen.repositories.scheduling.IdealDayRepo;
 import com.setgreen.services.DayHandler;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class DayHandlerImpl implements DayHandler{
-	@Autowired
-	BadDayRepo bdr;
-	@Autowired
-	IdealDayRepo idr;
-	@Autowired
-	EventDayRepo edr;
+	private final BadDayRepo bdr;
+	private final IdealDayRepo idr;
+	private final EventDayRepo edr;
+	@Override
+	public BadDay findBadDay(Long id) {
+		return bdr.findById(id).orElseThrow();
+	}
+	@Override
+	public IdealDay findIdealDay(Long id) {
+		return idr.findById(id).orElseThrow();
+	}
 	@Override
 	public ResponseBody<BadDay> saveBadDay(BadDay d) {
 		try {
@@ -29,14 +36,14 @@ public class DayHandlerImpl implements DayHandler{
 			return new ResponseBody<BadDay>(HttpStatus.ACCEPTED.value(), "Saved Day", d);
 		}
 		catch(Exception e) {
-			return new ResponseBody<BadDay>(HttpStatus.EXPECTATION_FAILED.value(), "Could not save day: "+ e, d);
+			return new ResponseBody<BadDay>(HttpStatus.EXPECTATION_FAILED.value(), "Could not save day", d);
 		}
 	}
 	@Override
 	public ResponseBody<BadDay> deleteBadDay(BadDay d) {
 		try {
-			BadDay bd = bdr.findById(d.getId()).get();
-			bdr.delete(d);
+			BadDay bd = bdr.findById(d.getId()).orElseThrow();
+			bdr.deleteById(d.getId());
 			return new ResponseBody<BadDay>(HttpStatus.ACCEPTED.value(), "Deleted Day", bd);
 		}
 		catch(Exception e) {
@@ -50,14 +57,14 @@ public class DayHandlerImpl implements DayHandler{
 			return new ResponseBody<IdealDay>(HttpStatus.ACCEPTED.value(), "Saved Day", d);
 		}
 		catch(Exception e) {
-			return new ResponseBody<IdealDay>(HttpStatus.EXPECTATION_FAILED.value(), "Could not save day"+e, d);
+			return new ResponseBody<IdealDay>(HttpStatus.EXPECTATION_FAILED.value(), "Could not save day", d);
 		}
 	}
 	@Override
 	public ResponseBody<IdealDay> deleteIdealDay(IdealDay d) {
 		try {
-			IdealDay id = idr.findById(d.getId()).get();
-			idr.delete(d);
+			IdealDay id = idr.findById(d.getId()).orElseThrow();
+			idr.deleteById(d.getId());
 			return new ResponseBody<IdealDay>(HttpStatus.ACCEPTED.value(), "Deleted Day", id);
 		}
 		catch(Exception e) {
@@ -78,7 +85,7 @@ public class DayHandlerImpl implements DayHandler{
 	@Override
 	public ResponseBody<EventDay> deleteEventDay(EventDay d) {
 		try {
-			EventDay ed = edr.findById(d.getId()).get();
+			EventDay ed = edr.findById(d.getId()).orElseThrow();
 			edr.deleteById(d.getId());
 			return new ResponseBody<EventDay>(HttpStatus.ACCEPTED.value(), "Deleted Day", ed);
 		}

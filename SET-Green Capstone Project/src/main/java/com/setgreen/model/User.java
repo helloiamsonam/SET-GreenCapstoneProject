@@ -1,46 +1,46 @@
 package com.setgreen.model;
 
-
-
-
+import java.time.Instant;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
-import javax.persistence.CascadeType;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.PrePersist;
-import javax.persistence.PreUpdate;
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
-
 import org.hibernate.annotations.NaturalId;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
-
-@Entity
 @Data
-public class User  {
+@NoArgsConstructor
+@Entity
+public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-
-  //  @NaturalId
-  //  @NotBlank(message = "Username cannot be blank")
-  //  private String username;
-
     @NaturalId
     @NotBlank(message = "Email cannot be empty")
-    @Email(message = "Username needs to be am email")
+    @Email(message = "Username needs to be an email")
+    @Column(unique = true)
     private String email;
 
     @NotBlank(message = "First name cannot be empty")
@@ -49,7 +49,10 @@ public class User  {
     @NotBlank(message = "Last name cannot be empty")
     private String lastname;
 
+    /** BCrypt hash. Accepted in requests (to set a new password) but never written to responses. */
+    @ToString.Exclude
     @NotBlank(message = "Password cannot be empty")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -58,34 +61,40 @@ public class User  {
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date update_At;
 
-    //Should be unique
-    private int tmpPwd;
-    
-    @OneToMany(cascade=CascadeType.ALL)
+    /** SHA-256 hash of the password reset token, if a reset was requested. */
+    @JsonIgnore
+    @ToString.Exclude
+    @Column(length = 64)
+    private String resetTokenHash;
+
+    @JsonIgnore
+    private Instant resetTokenExpiresAt;
+
+    @EqualsAndHashCode.Exclude
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private Set<Role> roles = new HashSet<>();
-    private Boolean Verified;
 
-    public User() {
-    }
-
+    private Boolean verified;
 
     public User(SignUpForm suf) {
-		email = suf.getEmail();
-		firstname = suf.getFirstname();
-		lastname = suf.getLastname();
-		roles.add(suf.getRole());
-	}
+        email = suf.getEmail();
+        firstname = suf.getFirstname();
+        lastname = suf.getLastname();
+        roles.add(suf.getRole());
+    }
 
+    /** @return true when the user has finished the invitation (set their own password). */
+    public boolean hasVerifiedEmail() {
+        return Boolean.TRUE.equals(verified);
+    }
 
-	@PrePersist
-    protected void onCreate(){
+    @PrePersist
+    protected void onCreate() {
         this.create_At = new Date();
     }
 
-
     @PreUpdate
-    protected void onUpdate(){
+    protected void onUpdate() {
         this.update_At = new Date();
     }
-
 }

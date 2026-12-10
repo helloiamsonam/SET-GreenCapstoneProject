@@ -1,21 +1,19 @@
 package com.setgreen.model;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
- * @author Brendon LeBaron
+ * Envelope used by every endpoint: {"httpStatusCode": 202, "message": "...", "result": ...}.
  *
- * @param <T> Type of object that will be in Result
+ * @param <T> type of the result
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class ResponseBody<T> {
-    private int HttpStatusCode;
-    private String Message;
-    private T Result;
-
-    public ResponseBody(int httpStatusCode, String message, T result) {
-        HttpStatusCode = httpStatusCode;
-        Message = message;
-        Result = result;
-    }
+    private int httpStatusCode;
+    private String message;
+    private T result;
 }

@@ -1,8 +1,6 @@
  package com.setgreen.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,24 +15,21 @@ import com.setgreen.model.scheduling.EventDay;
 import com.setgreen.model.scheduling.IdealDay;
 import com.setgreen.services.DayHandler;
 import com.setgreen.services.TeamsService;
-import com.setgreen.services.implementation.DayHandlerImpl;
-import com.setgreen.services.implementation.TeamsServiceImpl;
+
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Brendon LeBaron
  * Stuff for managing teams
  *
  */
-@CrossOrigin
 @RestController
-@RequestMapping("api/team/")
+@RequiredArgsConstructor
+@RequestMapping("/api/team/")
 public class TeamController {
-	@Autowired
-	private ControllerAssistant hlp;
-	@Autowired
-	private TeamsService tmRpo = new TeamsServiceImpl();
-	@Autowired
-	private DayHandler dh = new DayHandlerImpl();
+	private final ControllerAssistant hlp;
+	private final TeamsService tmRpo;
+	private final DayHandler dh;
 	
 	/**
 	 * @param t Team to add
@@ -90,7 +85,8 @@ public class TeamController {
 	 */
 	@PostMapping("day/bad/remove")
 	public ResponseBody<BadDay> removeBadDay(@RequestBody BadDay d, Authentication auth) {
-		return hlp.getRoleByTeam(auth, d.getTm()).removeBadDay(d);
+		BadDay existing = dh.findBadDay(d.getId());
+		return hlp.getRoleByTeam(auth, existing.getTm()).removeBadDay(existing);
 	}
 	
 	/**
@@ -123,7 +119,8 @@ public class TeamController {
 	 */
 	@PostMapping("day/good/remove")
 	public ResponseBody<IdealDay> removeIdealDay(@RequestBody IdealDay d, Authentication auth) {
-		return hlp.getRoleByTeam(auth, d.getTm()).removeIdealDay(d);
+		IdealDay existing = dh.findIdealDay(d.getId());
+		return hlp.getRoleByTeam(auth, existing.getTm()).removeIdealDay(existing);
 	}
 	/**
 	 * @return responsebody with an iterable of all good days in database

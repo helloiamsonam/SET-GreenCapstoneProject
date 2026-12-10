@@ -8,6 +8,12 @@ import com.setgreen.model.scheduling.IdealDay;
 
 public interface DayHandler {
 
+	/** @throws java.util.NoSuchElementException when there is no such day */
+	BadDay findBadDay(Long id);
+
+	/** @throws java.util.NoSuchElementException when there is no such day */
+	IdealDay findIdealDay(Long id);
+
 	ResponseBody<IdealDay> saveIdealDay(IdealDay d);
 
 	ResponseBody<Iterable<IdealDay>> findIdealDays(Teams t);
