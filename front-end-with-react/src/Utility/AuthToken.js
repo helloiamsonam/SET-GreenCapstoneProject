@@ -1,52 +1,18 @@
-import axios from "axios";
+import api, { API_BASE_URL } from "../api/client";
+import { clearSession, getSession } from "../api/session";
 
-const USER_API_BASE_URL =
-  // "http://localhost:8080";
-  "https://d3dqstghi7h8sb.cloudfront.net";
+/**
+ * Helpers kept for older components. New code should use `api` from src/api/client.js,
+ * which adds the token automatically.
+ */
+const AuthToken = {
+  getBaseUrl: () => API_BASE_URL,
+  getUserInfo: () => getSession() ?? { token: "" },
+  getUserRole: () => getSession()?.role,
+  getAuthHeader: () => ({ headers: { Authorization: getSession()?.token } }),
+  login: (credentials) => api.post("/api/auth/login", credentials),
+  logOut: clearSession,
+  getAuthenticationStatus: () => Boolean(getSession()),
+};
 
-//  "http://ec2-3-17-66-87.us-east-2.compute.amazonaws.com:8080";
-
-// @FIXME: use redux store instead
-class AuthToken {
-  getBaseUrl() {
-    return USER_API_BASE_URL;
-  }
-
-  authentication = {
-    isAuthenticated: localStorage.getItem("userInfo")
-  };
-
-  userRole = {
-    currentUserRole: localStorage.getItem("userRole")
-  };
-
-  login(credentials) {
-    this.authentication.isAuthenticated = true;
-    return axios.post(USER_API_BASE_URL + "/api/auth/login", credentials);
-  }
-
-  getUserRole() {
-    return this.userRole.currentUserRole;
-  }
-
-  getUserInfo() {
-    return JSON.parse(localStorage.getItem("userInfo"));
-  }
-
-  getAuthHeader() {
-    return {
-      headers: { Authorization: "Bearer " + this.getUserInfo().token }
-    };
-  }
-
-  logOut() {
-    localStorage.removeItem("userInfo");
-    this.authentication.isAuthenticated = false;
-  }
-
-  getAuthenticationStatus() {
-    return this.authentication.isAuthenticated;
-  }
-}
-
-export default new AuthToken();
+export default AuthToken;

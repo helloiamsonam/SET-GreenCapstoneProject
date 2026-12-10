@@ -6,5 +6,6 @@ import com.setgreen.model.User;
 
 public interface AdminControlService {
     List<User> viewUnverifiedUser();
-    Boolean setVerified(String username);
+
+    List<User> viewAllUsers();
 }

@@ -3,7 +3,6 @@ package com.setgreen.services.usergroups;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Service;
 
 import com.setgreen.model.District;
 import com.setgreen.model.Game;
@@ -27,36 +26,31 @@ import com.setgreen.services.implementation.RoleServiceImpl;
 import com.setgreen.services.implementation.SchoolHandler;
 import com.setgreen.services.implementation.TeamsServiceImpl;
 import com.setgreen.util.DataObject;
-@Service
+/**
+ * Strategy for what a role is allowed to do. Each role has one Spring bean extending this class
+ * ({@link com.setgreen.services.usergroups.accesslevels}), and {@link RoleManager} picks the bean that
+ * matches the caller's role. Lower roles answer 403 ({@link #forbiddenAccess}) for actions they cannot take.
+ */
 public abstract class UserReference {
 
-	public UserReference() {
-//		gh = new GameHandler();
-//		ur = new UserServiceImpl();
-//		dh = new DistrictHandler();
-//		dyh = new DayHandlerImpl();
-//		sh = new SchoolHandler();
-//		rr = new RoleServiceImpl();
-	};
-	
 	@Autowired
-	public GameHandler gh;
+	protected GameHandler gh;
 	@Autowired
-	public UserService uh;
+	protected UserService uh;
 	@Autowired
-	public DistrictHandler dh;
+	protected DistrictHandler dh;
 	@Autowired
-	public DayHandler dyh;
+	protected DayHandler dyh;
 	@Autowired
-	public SchoolHandler sh;
+	protected SchoolHandler sh;
 	@Autowired
-	public RoleServiceImpl rh;
+	protected RoleServiceImpl rh;
 	@Autowired
-	public TeamsServiceImpl th;
+	protected TeamsServiceImpl th;
 	@Autowired
-	public AdminControlService ah;
+	protected AdminControlService ah;
 	@Autowired
-	public NoticeboardHandler nh;
+	protected NoticeboardHandler nh;
 	/**
 	 * @return rolename associated with this class, should be unique among all implementations of this class.
 	 */
@@ -68,11 +62,6 @@ public abstract class UserReference {
 		return new ResponseBody<T>(HttpStatus.FORBIDDEN.value(), "disallowed", obj);
 	}
 	
-	/** Throws your parameters back at you and tells you that I'm lazy.
-	 */
-	public <T> ResponseBody<T> stubbed(T obj){
-		return new ResponseBody<T>(HttpStatus.NOT_IMPLEMENTED.value(), "Not yet implemented", obj);
-	}
 	/** for assignor+, invite user of lower tier (equal in admin case)
 	 * @param u User to create
 	 * @return responsebody with status of request
@@ -83,11 +72,6 @@ public abstract class UserReference {
 	 * @return responsebody status of request
 	 */
 	public abstract ResponseBody<User> removeUser(User u);
-	/** user+, change your first and last name
-	 * @param u
-	 * @return
-	 */
-	public abstract ResponseBody<User> manageUser(User u);
 	/**TODO do I need this? Or just use password change
 	 * assignor+, Verifies a user
 	 * @param u User to verify
@@ -156,16 +140,6 @@ public abstract class UserReference {
 	 * @return responsebody status
 	 */
 	public abstract ResponseBody<EventDay> removeEventDay(EventDay d);
-	/** all, Update a user's profile info
-	 * @param u User to modify
-	 * @return responsebody with status
-	 */
-	public abstract ResponseBody<User> updateProfile(User u);
-	/** all, change users password. MUST BE SIGNED IN
-	 * @param u user to update
-	 * @return responsebody with user that is updated
-	 */
-	public abstract ResponseBody<User> updtePassword(User u, User u2);
 	
 	/**
 	 * @param d day you want to add

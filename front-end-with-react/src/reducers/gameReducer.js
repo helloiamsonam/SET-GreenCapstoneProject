@@ -1,5 +1,13 @@
+const readStoredTeam = () => {
+  try {
+    return JSON.parse(localStorage.getItem("games"))?.myTeamId;
+  } catch {
+    return undefined;
+  }
+};
+
 const game = {
-  myTeam: JSON.parse(localStorage.getItem("games"))?.myTeamId,
+  myTeam: readStoredTeam(),
 };
 const gameReducer = (state = game, action) => {
   switch (action.type) {
@@ -10,6 +18,7 @@ const gameReducer = (state = game, action) => {
       };
     case "ADD_HOMME_TEAM":
       return {
+        ...state,
         myTeam: action.userGame,
       };
     default:

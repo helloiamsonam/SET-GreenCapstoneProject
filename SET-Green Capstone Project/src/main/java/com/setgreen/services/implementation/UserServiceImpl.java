@@ -1,11 +1,15 @@
 package com.setgreen.services.implementation;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashSet;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.mail.MailException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,269 +17,199 @@ import com.setgreen.model.ResponseBody;
 import com.setgreen.model.Role;
 import com.setgreen.model.SignUpForm;
 import com.setgreen.model.User;
-import com.setgreen.payload.LoginRequest;
 import com.setgreen.payload.PasswordChangeRequest;
-import com.setgreen.repositories.RoleRepo;
 import com.setgreen.repositories.SchoolRepo;
 import com.setgreen.repositories.UserRepo;
 import com.setgreen.services.UserService;
-import com.setgreen.services.mailservice.MailHandler;
-import com.setgreen.util.Debugger;
+import com.setgreen.services.mail.MailService;
+import com.setgreen.util.SecureTokens;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
-	@Autowired
-	private UserRepo userRepo;
-	@Autowired
-	RoleRepo rr;
-	@Autowired
-	SchoolRepo sr;
-	@Autowired
-	private BCryptPasswordEncoder bCryptPasswordEncoder;
 
-	@Override
-	public ResponseBody<User> saveUser(SignUpForm suf){
-		try {
-			User ud = new User(suf);
-			Set<Role> sor = ud.getRoles();
-			//DO NOT EVER REMOVE THIS CODE UNDER PAIN OF DEATH. IT PLEASES THE DARK GODS OF CREATION, ALLOWING THE SICK DANCE OF DATA MANIPULATION TO CONTINUE. FORSAKING THIS CODE IS PUNISHABLE BY BEING TOLD YOU ARE, AND I QUOTE "in for a rough time."
-			//(On a serious note this ensures full references to school objects are made right, and all schools referenced are valid. Also when removed users just break.)
-			try { //THAT INCLUDES THIS LINE
-				for(Role r : sor) { //THIS LINE
-					sor.remove(r); //THIS LINE
-					if(r.getRole().hasDistrict()) { //THIS LINE
-						r.setSchool(sr.findById(r.getSchool().getId()).get()); //THIS LINE
-					}
-					Debugger.cout(r.toString()+"\n");//not this one
-					sor.add(r); //THIS LINE
-				} //THIS LINE
-				ud.setRoles(sor); //THIS LINE
-			}//THIS LINE
-			catch(NullPointerException e) { //THIS LINE
-				throw new Exception("Missing reference in sent roles, ensure all role names and schools exist");
-			} //THIS LINE
-			//and that's it.
-			MailHandler m = new MailHandler(new JavaMailSenderImpl());
-			ud.setPassword(m.genLink());
-			String opw = ud.getPassword();
-			ud.setPassword(bCryptPasswordEncoder.encode(ud.getPassword()));
-			userRepo.save(ud);
-			//XXX DEBUG
-			String s = "User Saved";
-			if(Debugger.MODE_ON) {
-				s = m.debugMessage(m._inviteUser(ud));
-			}
-			else {
-				String npw = ud.getPassword();
-				ud.setPassword(opw);
-				m.inviteUser(ud);
-				ud.setPassword(npw);
-			}
-			//END DEBUG
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), s, ud);
-		}
-		catch(org.springframework.mail.MailSendException mse) {
-			User rmv = userRepo.findByEmail(suf.getEmail());
-			userRepo.deleteById(rmv.getId());
-			return new ResponseBody<User>(HttpStatus.UNPROCESSABLE_ENTITY.value(), "Email address does not exist", new User());
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_REQUEST.value(), "Error creating user: " + e.getLocalizedMessage(), new User());
-		}
-	}
+    private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
+    private static final int INVITE_PASSWORD_LENGTH = 30;
+    private static final int RESET_TOKEN_LENGTH = 40;
+    private static final Duration RESET_TOKEN_VALIDITY = Duration.ofHours(1);
 
+    private final UserRepo userRepo;
+    private final SchoolRepo schoolRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final MailService mailService;
 
-	/**
-	 * Attempts to login a user
-	 * @param l LoginRequest to service
-	 * @return ResponseBody<User> A responsebody with the user, or null if invalid.
-	 */
-	public ResponseBody<User> loginAttempt(LoginRequest l){
-		ResponseBody<User> rb = emailFetch(l.getUsername());
-		try {
-			if(rb.getHttpStatusCode() == HttpStatus.BAD_REQUEST.value())
-				throw(new Exception("Username"));
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "Username good", rb.getResult());
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_REQUEST.value(), "Invalid username", rb.getResult());
-		}
-	}
+    @Override
+    @Transactional
+    public ResponseBody<User> saveUser(SignUpForm suf) {
+        if (userRepo.existsByEmail(suf.getEmail())) {
+            return new ResponseBody<>(HttpStatus.CONFLICT.value(), "A user with this email already exists", null);
+        }
+        User user = new User(suf);
+        Set<Role> roles = new HashSet<>();
+        for (Role role : user.getRoles()) {
+            if (role == null || role.getRole() == null) {
+                return badRequest("Missing reference in sent roles, ensure all role names and schools exist");
+            }
+            Role copy = new Role(role.getRole());
+            if (role.getRole().hasDistrict()) {
+                if (role.getSchool() == null || role.getSchool().getId() == null) {
+                    return badRequest("A scheduler must belong to a school");
+                }
+                copy.setSchool(schoolRepo.findById(role.getSchool().getId()).orElse(null));
+                if (copy.getSchool() == null) {
+                    return badRequest("School not found");
+                }
+            }
+            roles.add(copy);
+        }
+        user.setRoles(roles);
+        user.setVerified(false);
 
-	public ResponseBody<User> fetchByEmail(String s) {
-		ResponseBody<User> rb = emailFetch(s);
-		//rb.getResult().setPassword(null);
-		return rb;
-	}
+        String oneTimePassword = SecureTokens.generate(INVITE_PASSWORD_LENGTH);
+        user.setPassword(passwordEncoder.encode(oneTimePassword));
+        User saved = userRepo.save(user);
+        try {
+            mailService.sendInvite(saved.getEmail(), oneTimePassword);
+        } catch (MailException e) {
+            log.warn("Could not send invite email to {}", saved.getEmail(), e);
+            userRepo.delete(saved);
+            return new ResponseBody<>(HttpStatus.UNPROCESSABLE_CONTENT.value(), "Could not send the invite email", null);
+        }
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "User Saved", saved);
+    }
 
-	private ResponseBody<User> emailFetch(String s) {
-		try {
-			User u = userRepo.findByEmail(s);
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseBody<User> fetchByEmail(String email) {
+        User u = userRepo.findByEmail(email);
+        if (u == null) {
+            return new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), "No user found", null);
+        }
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "Found user", u);
+    }
 
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "Found user", u);
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_REQUEST.value(), "No user found", null);
-		}
-	}
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseBody<User> getById(Long id) {
+        return userRepo.findById(id)
+                .map(u -> new ResponseBody<>(HttpStatus.ACCEPTED.value(), "found user", u))
+                .orElseGet(() -> new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), "Did not find user", null));
+    }
 
+    @Override
+    @Transactional
+    public ResponseBody<User> updatePassAndVerify(String email, String newPassword) {
+        if (newPassword == null || newPassword.length() < 8) {
+            return new ResponseBody<>(HttpStatus.NOT_ACCEPTABLE.value(), "Password must be at least 8 characters", null);
+        }
+        User user = userRepo.findByEmail(email);
+        if (user == null) {
+            return new ResponseBody<>(HttpStatus.NOT_ACCEPTABLE.value(), "Did not change password", null);
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setVerified(true);
+        user.setResetTokenHash(null);
+        user.setResetTokenExpiresAt(null);
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "Password Changed", userRepo.save(user));
+    }
 
-	/** Updates a password for a user u
-	 * @param u User object that you most likely created exclusively to update another already existing user object
-	 */
-	@Override
-	public ResponseBody<User> updatePassword(User u, User u2) {
-		ResponseBody<User> rb = new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "Password Changed", u);
-		try {
-			if(u.getEmail().equals(u2.getEmail())) { 
-				userRepo.updatePassword(u.getEmail(), bCryptPasswordEncoder.encode(u.getPassword()));
-			}
-			else {
-				throw new Exception("Bad token");
-			}
-		}
-		catch(Exception e) {
-			rb.setHttpStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
-			rb.setMessage("Did not change password");
-		}
-		return rb;
+    @Override
+    @Transactional
+    public ResponseBody<User> updateProfile(String email, User changes) {
+        User user = userRepo.findByEmail(email);
+        if (user == null || (changes.getId() != null && !changes.getId().equals(user.getId()))) {
+            return new ResponseBody<>(HttpStatus.FORBIDDEN.value(), "You can only edit your own profile", null);
+        }
+        user.setFirstname(changes.getFirstname());
+        user.setLastname(changes.getLastname());
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "profile updated", userRepo.save(user));
+    }
 
-	}
+    @Override
+    @Transactional
+    public ResponseBody<User> deleteUser(User u) {
+        if (u.getId() == null || !userRepo.existsById(u.getId())) {
+            return new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), "Could not delete user", u);
+        }
+        userRepo.deleteById(u.getId());
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "User Deleted", u);
+    }
 
+    @Override
+    @Transactional
+    public ResponseBody<User> verifyUser(User u, boolean toSet) {
+        return userRepo.findById(u.getId())
+                .map(user -> {
+                    user.setVerified(toSet);
+                    return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "verification updated", userRepo.save(user));
+                })
+                .orElseGet(() -> new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), "User not found", null));
+    }
 
-	@Transactional
-	/** Updates the password for a user AND sets the user to be verified
-	 * @param u User object, already possessing the new password.
-	 */
-	public ResponseBody<User> updatePassAndVerify(User u, User u2) {
-		ResponseBody<User> rb = updatePassword(u, u2);
-		if(rb.getHttpStatusCode()==HttpStatus.ACCEPTED.value()) {
-			userRepo.updateVerify(u.getEmail(), true);
-		}
-		return rb;
-	}
+    @Override
+    @Transactional
+    public void forgotPassword(String email) {
+        User user = email == null ? null : userRepo.findByEmail(email);
+        if (user == null) {
+            return; // Do not reveal which addresses have accounts.
+        }
+        String token = SecureTokens.generate(RESET_TOKEN_LENGTH);
+        user.setResetTokenHash(SecureTokens.sha256(token));
+        user.setResetTokenExpiresAt(Instant.now().plus(RESET_TOKEN_VALIDITY));
+        userRepo.save(user);
+        try {
+            mailService.sendPasswordReset(user.getEmail(), token);
+        } catch (MailException e) {
+            log.warn("Could not send password reset email", e);
+        }
+    }
 
-	public ResponseBody<User> deleteUser(User u){
-		try {
-			userRepo.deleteById(u.getId());
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "User Deleted", u);
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_REQUEST.value(), "Could not delete user: "+e, u);
-		}
-	}
+    @Override
+    @Transactional
+    public void clearPasswordReset(String email) {
+        User user = userRepo.findByEmail(email);
+        if (user != null && user.getResetTokenHash() != null) {
+            user.setResetTokenHash(null);
+            user.setResetTokenExpiresAt(null);
+            userRepo.save(user);
+        }
+    }
 
-	@Override
-	public ResponseBody<User> updateProfile(User u) {
-		try{
-			if(u.getId().equals(userRepo.findByEmail(u.getEmail()).getId())) {
-				userRepo.updateName(u.getFirstname(), u.getLastname(), u.getId());
-				return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "profile updated", userRepo.findById(u.getId()).get());
-			}
-			throw new Exception("FailToMatchUser");
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_GATEWAY.value(), "Error updating profile: "+e, u);
-		}
-	}
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseBody<User> getByResetToken(String token) {
+        User user = findByValidResetToken(token);
+        if (user == null) {
+            return new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), "Invalid or expired link", null);
+        }
+        return new ResponseBody<>(HttpStatus.ACCEPTED.value(), "user", user);
+    }
 
+    @Override
+    @Transactional
+    public ResponseBody<User> resetForgotPassword(PasswordChangeRequest p) {
+        User user = findByValidResetToken(p.getAccessKey());
+        if (user == null) {
+            return new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), "Invalid or expired link", null);
+        }
+        return updatePassAndVerify(user.getEmail(), p.getNewPassword());
+    }
 
-	@Override
-	@Transactional
-	public ResponseBody<User> verifyUser(User u, boolean toSet) {
-		try {
-			userRepo.updateVerify(u.getId(), toSet);
-			User anon = userRepo.findById(u.getId()).get();
-			anon.setPassword("-");
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "verification updated", anon);
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_GATEWAY.value(), "Error updating profile: "+e, u);
-		}
-	}
+    private User findByValidResetToken(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        User user = userRepo.findByResetTokenHash(SecureTokens.sha256(token));
+        if (user == null || user.getResetTokenExpiresAt() == null
+                || user.getResetTokenExpiresAt().isBefore(Instant.now())) {
+            return null;
+        }
+        return user;
+    }
 
-	@Transactional
-	@Override
-	public void zeroTempPassword(String email) {
-		userRepo.updateTmpPwd(userRepo.findByEmail(email).getId(),0);
-	}
-	
-	public ResponseBody<User> getByTmpPwd(String pw){
-		try {
-			User u = userRepo.findByTmpPwd(pw.hashCode());
-			if(u.getTmpPwd() !=0) {
-				return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "user", u);
-			}
-			else {
-				throw new Exception("NoTempPassword");
-			}
-		}
-		catch(Exception e) {
-			return new ResponseBody<User>(HttpStatus.BAD_REQUEST.value(), e.getMessage(), new User());
-		}
-		
-	}
-	
-	@Transactional
-	@Override
-	public ResponseBody<User> resetForgotPassword(PasswordChangeRequest p){
-		try {
-			User u = userRepo.findByTmpPwd(p.getAccessKey().hashCode());
-			if(u.getTmpPwd() != 0) {
-				User _u = new User();
-				_u.setEmail(u.getEmail());
-				_u.setPassword(u.getPassword());
-				u.setPassword(p.getNewPassword());
-				u.setTmpPwd(0);
-				if(updatePassAndVerify(u, _u).getHttpStatusCode() != HttpStatus.ACCEPTED.value()) {
-					throw new Exception("Update and verification of password failed");
-				}
-			}
-			else {
-				throw new Exception("NonRequestedPasswordResetException");
-			}
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "good", u);
-		}
-		catch(Exception e){
-			Debugger.cout("resetForgotPassword triggered an error: " + e + "\n");
-			return new ResponseBody<User>(HttpStatus.BAD_GATEWAY.value(), "Error in zeroTempPassword: "+e, null);
-		}
-	}
-	
-	@Transactional
-	@Override
-	public void forgotPassword(String email) {
-		try {
-    		User u = userRepo.findByEmail(email);
-    		if(u.getVerified()) {};//null test
-    		MailHandler mh = new MailHandler(new JavaMailSenderImpl());
-    		String tempPw = mh.genLink(25);
-			try {
-				
-				User v = userRepo.findByTmpPwd(tempPw.hashCode()); //see if someone has our tmpPwd
-				while(v.getVerified() || !v.getVerified()) { //we crash if v doesn't exist.
-					Debugger.cout(">>FORGOT PASSWORD LOOP\n");
-					tempPw = mh.genLink(25);
-					v = userRepo.findByTmpPwd(tempPw.hashCode());
-				}
-			}
-			catch(Exception e){
-				mh.forgotPassword(email, tempPw);
-	    		userRepo.updateTmpPwd(u.getId(), tempPw.hashCode()); //when we crash (because user is not found) we email and update temp password
-			}
-    		
-    	}
-    	catch(Exception e) {
-    		Debugger.cout("forgotPassword error: " + e + "\n");
-    	}
-	}
-	@Override
-	public ResponseBody<User> getById(Long id) {
-		try {
-			return new ResponseBody<User>(HttpStatus.ACCEPTED.value(), "found user", userRepo.findById(id).get());
-		}
-		catch(Exception e){
-			return new ResponseBody<User>(HttpStatus.BAD_REQUEST.value(), "Did not find user: " + e.getMessage(), new User());
-		}
-	}
+    private static ResponseBody<User> badRequest(String message) {
+        return new ResponseBody<>(HttpStatus.BAD_REQUEST.value(), message, null);
+    }
 }

@@ -1,52 +1,33 @@
 package com.setgreen.model;
 
-/** 
- * This is just a place to unify all the different roles in 1 place.
- * Originally it was supposed to be a factory for instances of the role class but that caused issues
- * so now it's just a way to make sure we unify the role names.
+/**
+ * The roles of the system, with a clearance level used to compare them.
  */
 public enum RoleName {
-    ADMIN{ //System controllers
-		@Override
-		public int userLevel() {
-			return 12000;
-		}
-		@Override
-		public boolean hasDistrict() {
-			return false;
-		}
-    },
-    ASSIGNOR{ //Assignors 
-		@Override
-		public int userLevel() {
-			return 8000;
-		}
-		@Override
-		public boolean hasDistrict() {
-			return false;
-		}
-    },
-    USER{ //Schedulers
-		@Override
-		public int userLevel() {
-			return 4000;
-		}
-		@Override
-		public boolean hasDistrict() {
-			return true;
-		}
-    },
-    UNFOUND{ //When we can't find the role, lock it up and out.
-    	@Override
-    	public int userLevel() {
-    		return -1;
-    	}
-    	@Override
-		public boolean hasDistrict() {
-			return false;
-		}
-    };
-	public abstract int userLevel(); //is a "clearance level" for user. Used for "less than" or "greater than" compares. This does mean that "sidegrade" roles may be a bit odd to implement.
+    /** System administrators. */
+    ADMIN(12000, false),
+    /** Referee assignors: approve games and manage schools and teams. */
+    ASSIGNOR(8000, false),
+    /** School scheduling representatives: request and accept games for their school. */
+    USER(4000, true),
+    /** Fallback for an unknown role: every action is refused. */
+    UNFOUND(-1, false);
 
-	public abstract boolean hasDistrict(); //says if the given role is universal across all districts/is expected to have a defined district.
+    private final int userLevel;
+    private final boolean hasDistrict;
+
+    RoleName(int userLevel, boolean hasDistrict) {
+        this.userLevel = userLevel;
+        this.hasDistrict = hasDistrict;
+    }
+
+    /** @return the clearance level, used for "greater than" comparisons between roles. */
+    public int userLevel() {
+        return userLevel;
+    }
+
+    /** @return whether a user with this role belongs to a school (and so to a district). */
+    public boolean hasDistrict() {
+        return hasDistrict;
+    }
 }

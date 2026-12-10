@@ -2,9 +2,7 @@ package com.setgreen.services.usergroups.accesslevels;
 
 import java.util.Date;
 import java.util.HashSet;
-import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -23,8 +21,6 @@ import com.setgreen.model.Role;
 @Service
 public class UserScheduler extends UserUnfound {
 
-	@Autowired
-	public UserScheduler(){super();};
 	@Override
 	public RoleName getName() {
 		return RoleName.USER;
@@ -34,6 +30,9 @@ public class UserScheduler extends UserUnfound {
 	//future roles may need different implementation, this allows them to overwrite it
 	//or do logic in the main createGame method.
 	protected ResponseBody<Game> _createGame(Authentication auth, Game g) {
+		if(g.getTime() == null) {
+			return new ResponseBody<Game>(HttpStatus.BAD_REQUEST.value(), "A game needs a date and time.", g);
+		}
 		if(g.getTime().getTime() < new Date().getTime()) {
 			return new ResponseBody<Game>(HttpStatus.CONFLICT.value(), "Can't schedule a game in the past.", g);
 		}
@@ -49,8 +48,11 @@ public class UserScheduler extends UserUnfound {
 		sog.addAll(gh.getGamesByAllTeamIds(g).getResult()); //all awayteam games for awayteam of proposed game
 		GameConflictObj gco = new GameConflictObj();
 		for(Game gme : sog) { //for each game
-			if(gme.getTime().getTime() - g.durationAsMSecs() <= g.getTime().getTime() && gme.getTime().getTime()+gme.durationAsMSecs() >= g.getTime().getTime()) {
-				gco.addTimeConflict(g);
+			if(gme.isRejected() || gme.getTime() == null) {
+				continue;
+			}
+			if(gme.getTime().getTime() - g.durationAsMillis() <= g.getTime().getTime() && gme.getTime().getTime()+gme.durationAsMillis() >= g.getTime().getTime()) {
+				gco.addTimeConflict(gme);
 			}
 		}
 		
@@ -64,12 +66,15 @@ public class UserScheduler extends UserUnfound {
 
 	@Override
 	public ResponseBody<Game> createGame(Authentication auth, Game g){
+		if(g.getTime() == null) {
+			return new ResponseBody<Game>(HttpStatus.BAD_REQUEST.value(), "A game needs a date and time.", g);
+		}
 		Iterable<EventDay> days = dyh.findEventDays().getResult();
 		for(EventDay d : days) {
 			//if (gameTime >= startOfEvent AND gameTime <= endOfEvent)
 			//OR (gameEndTime >= startOfEven AND gameEndTime <= endOfEvent+LenghtOfGame
 			if( (g.getTime().getTime() >= d.getDte().getTime() && g.getTime().getTime() <= d.getEndDate().getTime())
-					|| (g.getTime().getTime()+g.durationAsMSecs() >= d.getDte().getTime() && g.getTime().getTime()+g.durationAsMSecs() <= d.getEndDate().getTime()+g.durationAsMSecs())) {
+					|| (g.getTime().getTime()+g.durationAsMillis() >= d.getDte().getTime() && g.getTime().getTime()+g.durationAsMillis() <= d.getEndDate().getTime()+g.durationAsMillis())) {
 				return new ResponseBody<Game>(HttpStatus.CONFLICT.value(), "Event Conflict on: " + d.getDte() + " to " + d.getEndDate() + " Reason: " + d.getReason(), g);
 			}
 		}
@@ -110,7 +115,7 @@ public class UserScheduler extends UserUnfound {
 		Game ng = gh.getGameById(g.getId());
 		ng.setDuration(g.getDuration());
 		ng.setTime(g.getTime());
-		if(!g.getURequester().equals(auth.getName())) { //XXX there's a surprise feature here where coach A from school 1 makes a game, and coach B from school 1 reschedules it, causing it to show up as rescheduled but removing it is non-critical
+		if(!auth.getName().equals(ng.getURequester())) { //XXX there's a surprise feature here where coach A from school 1 makes a game, and coach B from school 1 reschedules it, causing it to show up as rescheduled but removing it is non-critical
 			ng.setHomeNotification(true);
 			ng.setHasBeenEdited(true);
 		}
@@ -143,22 +148,16 @@ public class UserScheduler extends UserUnfound {
 	public ResponseBody<IdealDay> removeIdealDay(IdealDay d) {
 		return dyh.deleteIdealDay(d);
 	}
-	@Override
-	public ResponseBody<User> updateProfile(User u) {
-		return uh.updateProfile(u);
-	}
-
-	@Override
-	public ResponseBody<User> updtePassword(User u, User u2) {
-		return uh.updatePassword(u, u);
-	}
 	
 	@Override
 	public ResponseBody<Game> validateRejection(Authentication auth, Game gm) {
 		Game g = gh.getGameById(gm.getId());
 		Iterable<Role> LoR = rh.findByEmail(auth.getName());
 		for(Role x : LoR) {
-			Set<Teams> tms = x.getSchool().getTeams();
+			if(x.getSchool() == null) {
+				continue;
+			}
+			Iterable<Teams> tms = th.getTeamsBySchool(x.getSchool()).getResult();
 			for(Teams y : tms) {
 				if(y.getTmName().equals(g.getHometeam())) {
 					return gh.validateRejection(g, true);
@@ -176,7 +175,10 @@ public class UserScheduler extends UserUnfound {
 		Game g = gh.getGameById(gm.getId());
 		Iterable<Role> LoR = rh.findByEmail(auth.getName());
 		for(Role x : LoR) {
-			Set<Teams> tms = x.getSchool().getTeams();
+			if(x.getSchool() == null) {
+				continue;
+			}
+			Iterable<Teams> tms = th.getTeamsBySchool(x.getSchool()).getResult();
 			for(Teams y : tms) {
 				if(y.getTmName().equals(g.getHometeam())) {
 					return gh.validateModify(g);

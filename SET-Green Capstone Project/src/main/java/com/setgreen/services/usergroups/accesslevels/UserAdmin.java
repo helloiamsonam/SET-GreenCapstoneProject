@@ -1,6 +1,5 @@
 package com.setgreen.services.usergroups.accesslevels;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -23,8 +22,6 @@ public class UserAdmin extends UserAssignor{
 	public RoleName getName() {
 		return RoleName.ADMIN;
 	}
-	@Autowired
-	public UserAdmin() {super();};
 	
 	//Does not check for event days before saving
 	@Override

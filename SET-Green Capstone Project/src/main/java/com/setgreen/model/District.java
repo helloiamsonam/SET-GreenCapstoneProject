@@ -2,23 +2,23 @@ package com.setgreen.model;
 
 import java.io.Serializable;
 
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import lombok.Data;
 
 /**
- * @author Brendon LeBaron
- *	District entity: has String districtName
+ * A district groups schools together. Districts are created from the team CSV files on startup
+ * or by an assignor/admin.
  */
 @Data
 @Entity
-public class District implements Serializable{
-	private static final long serialVersionUID = 26637590832680761L;
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
+public class District implements Serializable {
+    private static final long serialVersionUID = 26637590832680761L;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String districtName;

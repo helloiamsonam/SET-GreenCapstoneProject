@@ -16,3 +16,16 @@
   text-decoration: none;
   color: aliceblue;
 }
+
+/* FullCalendar: keep day numbers and headers from picking up the global link styles. */
+.game-calendar a {
+  color: inherit;
+  text-decoration: none;
+}
+.game-calendar .fc-event .template-wrap {
+  padding: 1px 4px;
+  border-radius: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

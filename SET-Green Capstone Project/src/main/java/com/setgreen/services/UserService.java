@@ -3,35 +3,34 @@ package com.setgreen.services;
 import com.setgreen.model.ResponseBody;
 import com.setgreen.model.SignUpForm;
 import com.setgreen.model.User;
-import com.setgreen.payload.LoginRequest;
 import com.setgreen.payload.PasswordChangeRequest;
 
 public interface UserService {
 
-	ResponseBody<User> updatePassAndVerify(User u, User u2);
-	
-	public ResponseBody<User> fetchByEmail(String s);
-	
-	public ResponseBody<User> loginAttempt(LoginRequest l);
+    /** Invites a new user: creates the account with a one-time password and emails it. */
+    ResponseBody<User> saveUser(SignUpForm suf);
 
-	ResponseBody<User> updateProfile(User u);
+    ResponseBody<User> fetchByEmail(String email);
 
-	ResponseBody<User> saveUser(SignUpForm suf);
+    ResponseBody<User> getById(Long id);
 
-	ResponseBody<User> updatePassword(User u, User u2);
+    /** Sets a new password for the signed-in user and marks the account as verified. */
+    ResponseBody<User> updatePassAndVerify(String email, String newPassword);
 
-	ResponseBody<User> deleteUser(User u);
+    /** Updates first and last name of the signed-in user. */
+    ResponseBody<User> updateProfile(String email, User changes);
 
-	ResponseBody<User> verifyUser(User u, boolean toSet);
+    ResponseBody<User> deleteUser(User u);
 
-	void forgotPassword(String email);
-	
-	void zeroTempPassword(String email);
+    ResponseBody<User> verifyUser(User u, boolean toSet);
 
-	ResponseBody<User> resetForgotPassword(PasswordChangeRequest p);
+    /** Emails a password reset link if the address belongs to a user. Never reveals whether it does. */
+    void forgotPassword(String email);
 
-	ResponseBody<User> getByTmpPwd(String pwd);
+    /** Clears a pending password reset (the user remembered the password and signed in). */
+    void clearPasswordReset(String email);
 
-	ResponseBody<User> getById(Long id);
+    ResponseBody<User> resetForgotPassword(PasswordChangeRequest p);
 
+    ResponseBody<User> getByResetToken(String token);
 }

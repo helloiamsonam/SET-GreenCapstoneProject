@@ -1,49 +1,32 @@
 package com.setgreen.services.usergroups;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.annotation.PostConstruct;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.setgreen.model.RoleName;
 
 /**
- * @author Brendon LeBaron
- * This class handles building instances of Users & their permission levels.
- * It does this via a cache of all the different roles associated with all the classes that extend UserReference
- *
+ * Looks up the {@link UserReference} strategy bean for a role.
  */
 @Service
 public class RoleManager {
-	@Autowired
-	private List<UserReference> usergroups; //This is all classes associated with UserReference
-	private static final Map<String, UserReference> UGCache = new HashMap<>(); //This will be a hashmap with said classes for quick searches.
-	
-	/**
-	 * Spring runs this automagically and it fills the hashmap with classes keyed by role name
-	 */
-	@PostConstruct
-	public void buildCache() {
-		for(UserReference ur : usergroups) {
-			UGCache.put(ur.getName().toString(), ur);
-		}
-	}
-	
-	/**Creates a class object representing this access level (we assume would be) implementing UserReference
-	 * @param rn RoleName for the given user
-	 * @return A class instance for the user's given permission level
-	 */
-	public UserReference build(RoleName rn) {
-		try {
-			rn.getClass();
-		}
-		catch(Exception e) {
-			return UGCache.get(RoleName.UNFOUND.toString());
-		}
-		return UGCache.get(rn.toString());
-	}
+
+    private final Map<RoleName, UserReference> strategies = new EnumMap<>(RoleName.class);
+
+    public RoleManager(List<UserReference> usergroups) {
+        for (UserReference ur : usergroups) {
+            strategies.put(ur.getName(), ur);
+        }
+    }
+
+    /**
+     * @param rn role of the caller, may be null
+     * @return the strategy for that role, or the one that refuses everything when the role is unknown
+     */
+    public UserReference build(RoleName rn) {
+        return strategies.get(rn == null ? RoleName.UNFOUND : rn);
+    }
 }

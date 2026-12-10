@@ -2,9 +2,7 @@ package com.setgreen.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,15 +13,15 @@ import com.setgreen.model.noticeboard.Notice;
 import com.setgreen.services.implementation.NoticeboardHandler;
 import com.setgreen.util.DataObject;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
-@CrossOrigin
-@RequestMapping("api/notice/")
+@RequiredArgsConstructor
+@RequestMapping("/api/notice/")
 public class NoticeboardController {
 	
-	@Autowired
-	private ControllerAssistant hlp;
-	@Autowired
-	private NoticeboardHandler nh;
+	private final ControllerAssistant hlp;
+	private final NoticeboardHandler nh;
 	
 	@PostMapping("add")//Requires all data
 	public ResponseBody<Notice> addNotice(@RequestBody Notice n, Authentication auth){
@@ -35,11 +33,7 @@ public class NoticeboardController {
 	}
 	@PostMapping("get")//Requires nothing
 	public ResponseBody<List<Notice>> getNotice(@RequestBody(required=false) DataObject<Integer> numberOfDays){
-		try {
-			return nh.getNotices(numberOfDays.getData());
-		}
-		catch(Exception e) {
-			return nh.getNotices(0);
-		}
+		int days = numberOfDays == null || numberOfDays.getData() == null ? 0 : numberOfDays.getData();
+		return nh.getNotices(Math.max(0, Math.min(days, 31)));
 	}
 }

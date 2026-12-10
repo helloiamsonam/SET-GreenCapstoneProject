@@ -1,66 +1,46 @@
 package com.setgreen.model;
 
 import java.io.Serializable;
-import java.util.Set;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.validation.constraints.NotEmpty;
-
-import com.setgreen.model.scheduling.BadDay;
-import com.setgreen.model.scheduling.IdealDay;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
- * @author Brendon
- *	Data structure for teams
- *	Uses tmName = name of team, tmClass = teams classification, internalName = internal name of team 
+ * A team of a school.
+ * tmName is the display name, tmClass the classification and internalName the name used by the
+ * referee assignment (Arbiter) export.
  */
 @Data
+@NoArgsConstructor
 @Entity
-public class Teams implements Serializable{
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = -877221888835515046L;
+public class Teams implements Serializable {
+    private static final long serialVersionUID = -877221888835515046L;
 
-	@ManyToOne()
-	private School school;
-	@OneToMany
-	private Set<IdealDay> idealDays;
-	@OneToMany
-	private Set<BadDay> badDays;
-	@NotEmpty(message = "Must have a team name")
-	@Column(length = 50)
-	private String tmName; //Good (display) name
-	
-	@NotEmpty(message = "Must have a team classification")
-	@Column(length = 50)
-	private String tmClass; 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
 
-	@Column(length=20)
-	private String teamGender;
-	@Id
-	@GeneratedValue(strategy=GenerationType.IDENTITY)
-	private long id;
-	
-	@Column(length=50)
-	private String internalName;//internal name for teams for dumping to XML
-	
-	public Teams() {}
+    @ManyToOne
+    private School school;
 
-	public Teams(String tmName, String tmClass, long id, String internalName) {
-		super();
-		this.tmName = tmName;
-		this.tmClass = tmClass;
-		this.id = id;
-		this.internalName = internalName;
-	}
-	
+    @NotEmpty(message = "Must have a team name")
+    @Column(length = 50)
+    private String tmName;
+
+    @NotEmpty(message = "Must have a team classification")
+    @Column(length = 50)
+    private String tmClass;
+
+    @Column(length = 20)
+    private String teamGender;
+
+    @Column(length = 50)
+    private String internalName;
 }

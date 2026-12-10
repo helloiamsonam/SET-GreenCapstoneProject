@@ -2,9 +2,7 @@ package com.setgreen.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,57 +16,60 @@ import com.setgreen.model.School;
 import com.setgreen.model.Teams;
 import com.setgreen.services.implementation.GameHandler;
 import com.setgreen.services.usergroups.UserReference;
+import com.setgreen.controller.ControllerAssistant.TeamSide;
 import com.setgreen.util.DataObject;
 
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Requesting, accepting, approving and listing games.
+ */
 @RestController
-@CrossOrigin
-@RequestMapping("api/game")
+@RequestMapping("/api/game/")
+@RequiredArgsConstructor
 public class GameController {
-	@Autowired
-	GameHandler gh = new GameHandler();
-	
-	@Autowired
-	ControllerAssistant hlp;
+	private final GameHandler gh;
+	private final ControllerAssistant hlp;
 	
 	@PostMapping("save")
 	public ResponseBody<Game> save(@RequestBody Game g, Authentication auth){
-		return hlp.getRoleByTeam(auth, g).createGame(auth, g);
+		return hlp.getRoleByTeam(auth, g, TeamSide.HOME).createGame(auth, g);
 	}
 	
 	@PostMapping("delete")//{"id"=123}
 	public ResponseBody<Long> delete(@RequestBody DataObject<Long> id, Authentication auth) {
-		return hlp.getRoleByTeam(auth, gh.getGameById(id.getData())).deleteGame(id);
+		return hlp.getRoleByTeam(auth, gh.getGameById(id.getData()), TeamSide.EITHER).deleteGame(id);
 	}
 	@PostMapping("modify")//{"id"=123}
 	public ResponseBody<Game> modify(@RequestBody Game g, Authentication auth) {
-		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId())).rescheduleGame(auth, g);
+		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId()), TeamSide.EITHER).rescheduleGame(auth, g);
 	}
 	
 	@PostMapping("modify/clear")//{"id"=123}
 	public ResponseBody<Game> clearModify(@RequestBody Game g, Authentication auth){
-		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId())).validateModify(auth, g);
+		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId()), TeamSide.EITHER).validateModify(auth, g);
 	}
 	
 	@PostMapping("reject")//{"id"=123}
 	public ResponseBody<Game> reject(@RequestBody Game g, Authentication auth){
-		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId())).rejectGame(auth, g);
+		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId()), TeamSide.EITHER).rejectGame(auth, g);
 	}
 	
 	@PostMapping("reject/clear")//{"id"=123}
 	public ResponseBody<Game> clearReject(@RequestBody Game g, Authentication auth){
-		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId())).validateRejection(auth, g);
+		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId()), TeamSide.EITHER).validateRejection(auth, g);
 	}
 	
 	@PostMapping("accept")//{"id"=123}
 	public ResponseBody<Long> accept(@RequestBody Game g, Authentication auth) {//NOTE this MUST use getGameById as we're actively changing the game's parameters.
-		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId())).approveGame(auth, g.getId());
+		return hlp.getRoleByTeam(auth, gh.getGameById(g.getId()), TeamSide.AWAY).approveGame(auth, g.getId());
 	}
 	
 	@PostMapping("accept/bulk") //{"data":[1,2,3,4,5,6,7,132,5574,99]}
 	public ResponseBody<Long>[] acceptBulk(@RequestBody DataObject<Long[]> dta, Authentication auth){
-		ResponseBody<Long>[] rb;
 		UserReference _ur = hlp.getRoleByBest(auth);
-		rb = new ResponseBody[dta.getData().length];
+		@SuppressWarnings("unchecked")
+		ResponseBody<Long>[] rb = new ResponseBody[dta.getData().length];
 		for(int i = 0; i < rb.length; i++) {
 			Game g = new Game();
 			g.setId(dta.getData()[i]);
@@ -85,9 +86,9 @@ public class GameController {
 	
 	@PostMapping("deny/bulk") //{"data":[1,2,3,4,5,6,7,132,5574,99]}
 	public ResponseBody<Game>[] denyBulk(@RequestBody DataObject<Long[]> dta, Authentication auth){
-		ResponseBody<Game>[] rb;
 		UserReference _ur = hlp.getRoleByBest(auth);
-		rb = new ResponseBody[dta.getData().length];
+		@SuppressWarnings("unchecked")
+		ResponseBody<Game>[] rb = new ResponseBody[dta.getData().length];
 		for(int i = 0; i < rb.length; i++) {
 			Game g = new Game();
 			g.setId(dta.getData()[i]);
@@ -159,7 +160,7 @@ public class GameController {
 	}
 	@PostMapping("get/ByTeamId/rejected")
 	public ResponseBody<List<Game>> getSchoolIdRejected(@RequestBody Teams s) { //All games that are rejected for this team
-		return gh.getGamesId(s, true, false);
+		return gh.getGamesId(s, false, true);
 	}
 	@PostMapping("get/ByTeamId/home") //Home games that are awayAccepted
 	public ResponseBody<List<Game>> getTeamIdHome(@RequestBody Teams t){

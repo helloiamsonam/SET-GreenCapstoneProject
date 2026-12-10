@@ -3,79 +3,111 @@ package com.setgreen.model;
 import java.io.Serializable;
 import java.util.Date;
 
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToOne;
-import javax.persistence.PrePersist;
-import javax.persistence.PreUpdate;
-
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
- * @author Brendon LeBaron
- *	The Game object.
+ * A game between a home team and an away team. A game moves through three states:
+ * requested by the home team, accepted by the away team, approved by an assignor.
  */
 @Data
+@NoArgsConstructor
 @Entity
-public class Game implements Serializable{
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 4946784525722445495L;
-	Long hometeamId;
-	Long awayteamId;
-	String hometeam;
-	@OneToOne
-	District homedistrict;
-	String awayteam;
-	@OneToOne
-	District awaydistrict;
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long Id;
-	String location;
-	@JsonFormat(pattern = "yyyy-MM-dd HH:mm")
-	Date time;
-	int duration;
-	String uRequester;
-	String uAcceptor;
-	String uApprover;
-	boolean approved;
-	boolean awayAccepted;
-	boolean rejected;
-	boolean homeNotification;
-	boolean awayNotification;
+public class Game implements Serializable {
+    private static final long serialVersionUID = 4946784525722445495L;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long hometeamId;
+    private Long awayteamId;
+    private String hometeam;
+    private String awayteam;
+
+    @ManyToOne
+    private District homedistrict;
+
+    @ManyToOne
+    private District awaydistrict;
+
+    private String location;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
+    private Date time;
+
+    /** Duration of the game in minutes. */
+    private int duration;
+
+    private String uRequester;
+    private String uAcceptor;
+    private String uApprover;
+    private boolean approved;
+    private boolean awayAccepted;
+    private boolean rejected;
+    private boolean homeNotification;
+    private boolean awayNotification;
+    private boolean hasBeenEdited;
+
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date create_At;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date update_At;
-    boolean hasBeenEdited;
 
-	//Constructor required for the persist and update annotations to work.
-    public Game(){};
-    
-	@PrePersist
-    protected void onCreate(){
+    @PrePersist
+    protected void onCreate() {
         this.create_At = new Date();
     }
 
-
     @PreUpdate
-    protected void onUpdate(){
+    protected void onUpdate() {
         this.update_At = new Date();
     }
-    
-    //this is for precision, not because I didn't think to just get the time as minutes instead of turning the minutes into milliseconds.
-    public int durationAsMSecs() {//get around possible overflow
-    	return Math.abs(duration * 60000);
+
+    // Explicit accessors keep the JSON names the frontend has always used (urequester, ...).
+    @JsonProperty("urequester")
+    public String getURequester() {
+        return uRequester;
+    }
+
+    @JsonProperty("urequester")
+    public void setURequester(String uRequester) {
+        this.uRequester = uRequester;
+    }
+
+    @JsonProperty("uacceptor")
+    public String getUAcceptor() {
+        return uAcceptor;
+    }
+
+    @JsonProperty("uacceptor")
+    public void setUAcceptor(String uAcceptor) {
+        this.uAcceptor = uAcceptor;
+    }
+
+    @JsonProperty("uapprover")
+    public String getUApprover() {
+        return uApprover;
+    }
+
+    @JsonProperty("uapprover")
+    public void setUApprover(String uApprover) {
+        this.uApprover = uApprover;
+    }
+
+    /** @return the duration of the game in milliseconds. */
+    public long durationAsMillis() {
+        return Math.abs((long) duration * 60_000L);
     }
 }
-
-
-
-

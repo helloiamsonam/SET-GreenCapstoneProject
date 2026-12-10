@@ -1,7 +1,0 @@
-Manifest-Version: 1.0
-<<<<<<< HEAD
-Main-Class: com.setgreen.SetgreenApplication0
-=======
-Main-Class: com.setgreen.SetgreenApplication
->>>>>>> 9280a7b052f21532c5d7b2f721adc88cd896a4df
-

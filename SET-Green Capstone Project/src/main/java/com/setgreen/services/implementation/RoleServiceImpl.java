@@ -1,25 +1,26 @@
 package com.setgreen.services.implementation;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Set;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.setgreen.model.Role;
-import com.setgreen.model.RoleName;
-import com.setgreen.repositories.RoleRepo;
+import com.setgreen.model.User;
+import com.setgreen.repositories.UserRepo;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class RoleServiceImpl {
 
-    @Autowired
-    RoleRepo roleRepo;
+    private final UserRepo userRepo;
 
-
-    public Role getRoleByRoleName(RoleName role) {
-        return roleRepo.findByRole(role);
+    /** @return the roles of the user with this email, empty when there is no such user. */
+    @Transactional(readOnly = true)
+    public Iterable<Role> findByEmail(String email) {
+        User user = userRepo.findByEmail(email);
+        return user == null ? Set.of() : user.getRoles();
     }
-
-
-	public Iterable<Role> findByEmail(String eml) {
-		return roleRepo.findByUserEmail(eml);
-	}
 }

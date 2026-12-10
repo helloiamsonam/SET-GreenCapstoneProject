@@ -1,24 +1,24 @@
-const initialState = {
-  //following commented line of code can also be used as alternative
-  // ...JSON.parse(localStorage.getItem("userInfo"))
-  sidebarCollapased: false,
-  username: JSON.parse(localStorage.getItem("userInfo"))?.username,
-  token: JSON.parse(localStorage.getItem("userInfo"))?.token.split(" ")[1],
-  message: "",
-  role: JSON.parse(localStorage.getItem("userInfo"))?.role,
-  mySchool: JSON.parse(localStorage.getItem("homeSchool"))?.currenthomeSchool,
-  schoolDistrict: JSON.parse(localStorage.getItem("homeSchool"))
-    ?.currenthomeDistrict,
-  createGameObj: [],
+import { getHomeSchool, getSession } from "../api/session";
 
-  // mySchool: [],
-  // schoolDistrict: []
+const session = getSession();
+const homeSchool = getHomeSchool();
+
+const initialState = {
+  sidebarCollapased: false,
+  username: session?.username,
+  token: session?.token?.split(" ")[1],
+  message: "",
+  role: session?.role,
+  mySchool: homeSchool?.currenthomeSchool,
+  schoolDistrict: homeSchool?.currenthomeDistrict,
+  createGameObj: [],
 };
 
 const userReducer = (state = initialState, action) => {
   switch (action.type) {
     case "LOGIN_ACTION":
       return {
+        ...state,
         username: action.username,
         message: action.message,
         role: action.role,
@@ -32,13 +32,17 @@ const userReducer = (state = initialState, action) => {
       };
     case "LOGIN_ERROR":
       return {
+        ...state,
         message: action.message,
       };
     case "LOG_OFF":
       return {
+        ...initialState,
         username: "",
         token: "",
         role: "",
+        mySchool: undefined,
+        schoolDistrict: undefined,
       };
     case "SIDEBAR_TOGGLE":
       return {

@@ -1,6 +1,5 @@
 package com.setgreen.services.implementation;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -9,13 +8,14 @@ import com.setgreen.model.ResponseBody;
 import com.setgreen.model.School;
 import com.setgreen.repositories.DistrictRepo;
 import com.setgreen.repositories.SchoolRepo;
+
+import lombok.RequiredArgsConstructor;
 @Service
+@RequiredArgsConstructor
 public class SchoolHandler {
 	
-	@Autowired
-	SchoolRepo sr;
-	@Autowired
-	DistrictRepo dr;
+	private final SchoolRepo sr;
+	private final DistrictRepo dr;
 	
 	/**
 	 * @return All schools in the database
@@ -41,7 +41,7 @@ public class SchoolHandler {
 			return new ResponseBody<School>(HttpStatus.ACCEPTED.value(), "School Added!", s);
 		}
 		catch(Exception e) {
-			return new ResponseBody<School>(HttpStatus.CONFLICT.value(), "Did not save school!"+e.getLocalizedMessage(), s);
+			return new ResponseBody<School>(HttpStatus.CONFLICT.value(), "Did not save school!", s);
 		}
 	}
 	

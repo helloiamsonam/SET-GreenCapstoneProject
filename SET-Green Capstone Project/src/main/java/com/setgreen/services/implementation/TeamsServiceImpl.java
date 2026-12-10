@@ -1,6 +1,5 @@
 package com.setgreen.services.implementation;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com.setgreen.model.District;
@@ -11,23 +10,23 @@ import com.setgreen.repositories.SchoolRepo;
 import com.setgreen.repositories.TeamsRepo;
 import com.setgreen.services.TeamsService;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class TeamsServiceImpl implements TeamsService{
 
-	@Autowired
-	TeamsRepo tr;
-	@Autowired
-	SchoolRepo sr;
+	private final TeamsRepo tr;
+	private final SchoolRepo sr;
 	@Override
 	public ResponseBody<Teams> saveTeam(Teams tm) {
 		try {
 			//tm.setSchool(sr.findById(tm.getSchool().getId()).get());
-			System.out.println(tm);
-			tr.save(tm);
+						tr.save(tm);
 			return new ResponseBody<Teams>(HttpStatus.ACCEPTED.value(), "Team saved!", tm);
 		}
 		catch(Exception e) {
-			return new ResponseBody<Teams>(HttpStatus.CONFLICT.value(), "Could not create team "+e, tm);
+			return new ResponseBody<Teams>(HttpStatus.CONFLICT.value(), "Could not create team", tm);
 		}
 	}
 
@@ -58,7 +57,7 @@ public class TeamsServiceImpl implements TeamsService{
 
 	@Override
 	public ResponseBody<Teams> getTeamsById(Teams t) {
-		return new ResponseBody<Teams>(HttpStatus.ACCEPTED.value(), "Teams found", tr.findById(t.getId()).get());
+		return new ResponseBody<Teams>(HttpStatus.ACCEPTED.value(), "Teams found", tr.findById(t.getId()).orElseThrow());
 	}
 
 	@Override

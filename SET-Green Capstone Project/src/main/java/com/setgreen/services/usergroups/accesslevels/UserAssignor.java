@@ -51,7 +51,7 @@ public class UserAssignor extends UserScheduler /*implements UserReference*/  {
 	
 	@Override
 	public ResponseBody<User> verifyUser(User u){
-		return uh.verifyUser(u, u.getVerified());
+		return uh.verifyUser(u, Boolean.TRUE.equals(u.getVerified()));
 	}
 	
 	@Override
