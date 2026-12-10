@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/SET-Green Capstone Project"
+    schedule:
+      interval: weekly
+    groups:
+      spring:
+        patterns: ["org.springframework*", "io.jsonwebtoken*", "org.springdoc*"]
+  - package-ecosystem: npm
+    directory: "/front-end-with-react"
+    schedule:
+      interval: weekly
+    groups:
+      react:
+        patterns: ["react", "react-dom", "react-router", "@reduxjs/*", "react-redux"]
+      antd:
+        patterns: ["antd", "@ant-design/*"]
+      tooling:
+        patterns: ["vite", "@vitejs/*", "vitest", "eslint*", "@eslint/*", "@testing-library/*", "jsdom", "globals"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
