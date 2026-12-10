@@ -1,71 +1,46 @@
 {
-  "name": "front-end-with-react",
-  "version": "0.1.0",
+  "name": "setgreen-frontend",
+  "version": "1.0.0",
   "private": true,
-  "dependencies": {
-    "@syncfusion/ej2-data": "^17.4.46",
-    "@syncfusion/ej2-react-schedule": "^17.4.46",
-    "@testing-library/jest-dom": "^4.2.4",
-    "@testing-library/react": "^9.4.0",
-    "@testing-library/user-event": "^7.2.1",
-    "antd": "^4.0.2",
-    "axios": "^0.19.2",
-    "babel-plugin-import": "^1.13.0",
-    "bootstrap": "^4.4.1",
-    "browserify-fs": "^1.0.0",
-    "customize-cra": "^0.9.1",
-    "history": "^4.10.1",
-    "jquery": "^3.4.1",
-    "less": "^3.11.1",
-    "less-loader": "^5.0.0",
-    "mdbreact": "^4.25.0",
-    "moment": "^2.24.0",
-    "popper.js": "^1.16.1",
-    "query-string": "^6.11.1",
-    "rc-queue-anim": "^1.8.4",
-    "react": "^16.12.0",
-    "react-app-rewired": "^2.1.5",
-    "react-bootstrap": "^1.0.0-beta.16",
-    "react-bootstrap-time-picker": "^2.0.1",
-    "react-calendar": "^2.19.2",
-    "react-charts": "^2.0.0-beta.6",
-    "react-csv": "^2.0.3",
-    "react-datepicker": "^2.12.1",
-    "react-device-detect": "^1.11.14",
-    "react-dom": "^16.12.0",
-    "react-redux": "^7.2.0",
-    "react-resizable": "^1.10.1",
-    "react-responsive": "^8.0.3",
-    "react-router-dom": "^5.1.2",
-    "react-scripts": "3.3.0",
-    "react-sizeme": "^2.6.12",
-    "redux": "^4.0.5",
-    "redux-devtools-extension": "^2.13.8",
-    "redux-thunk": "^2.3.0",
-    "styled-components": "^5.0.1"
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
   },
   "scripts": {
-    "start": "react-app-rewired start",
-    "build": "react-app-rewired build",
-    "test": "react-app-rewired test",
-    "eject": "react-scripts eject"
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run"
   },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@fullcalendar/core": "^6.1.22",
+    "@fullcalendar/daygrid": "^6.1.22",
+    "@fullcalendar/react": "^6.1.22",
+    "@fullcalendar/timegrid": "^6.1.22",
+    "@reduxjs/toolkit": "^2.16.0",
+    "antd": "^6.7.3",
+    "axios": "^1.22.0",
+    "bootstrap": "^5.3.9",
+    "dayjs": "^1.11.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-redux": "^9.3.1",
+    "react-router": "^8.5.4"
   },
   "devDependencies": {
-    "redux-devtools": "^3.5.0"
+    "@eslint/js": "^10.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

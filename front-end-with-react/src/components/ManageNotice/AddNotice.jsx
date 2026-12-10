@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
 import { Form, Typography, Input, Button, Checkbox, Layout, Modal } from "antd";
@@ -49,13 +49,8 @@ class AddNotice extends Component {
         description: this.state.description,
       };
       console.log(noticeObj);
-      axios
-        .post(Authtoken.getBaseUrl() + "/api/notice/add", noticeObj, {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        })
+      api
+        .post("/api/notice/add", noticeObj)
         .then((res) => {
           this.success();
           // window.alert("The notice has been added successfully!!");

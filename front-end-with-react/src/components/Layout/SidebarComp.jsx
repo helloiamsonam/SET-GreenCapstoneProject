@@ -3,12 +3,11 @@ import "../../App.css";
 import logo from "../../assets/website-logo.png";
 import { connect } from "react-redux";
 import React, { Component } from "react";
+import { Link } from "react-router";
 import { Menu, Layout, Typography, Tag } from "antd";
-import UserSidebar from "./RoleBasedSidebar/UserSiderBar";
-import AssignorSidebar from "./RoleBasedSidebar/AssignorSidebar";
-import AdminSidebar from "./RoleBasedSidebar/AdminSidebar";
+import RoleMenu from "./RoleBasedSidebar/RoleMenu";
 import { toggleAction } from "../../actions/toggleAction";
-import { isMobile, isTablet } from "react-device-detect";
+import { isMobile, isTablet } from "../../Utility/device";
 import device from "../../Utility/media";
 import history from "../../Utility/history";
 import { HomeOutlined, LogoutOutlined, LoginOutlined } from "@ant-design/icons";
@@ -28,17 +27,19 @@ class SidebarComp extends Component {
       this.setState({ collapsed: true, collapsedWidth: 10 });
     }
     this.checkWidth();
-    window.addEventListener("resize", this.checkWidth());
+    window.addEventListener("resize", this.handleResize);
   }
 
   componentWillUnmount() {
-    window.removeEventListener("resize", this.checkWidth());
+    window.removeEventListener("resize", this.handleResize);
   }
 
   onCollapse = (collapsed) => {
     console.log(collapsed);
     this.setState({ collapsed });
   };
+
+  handleResize = () => this.checkWidth()();
 
   checkWidth = () => () => {
     if (window.matchMedia(device.mobileL).matches) {
@@ -57,49 +58,6 @@ class SidebarComp extends Component {
     }
   };
 
-  renderSwitch(userRole) {
-    switch (this.props.role) {
-      case "ADMIN":
-        return <AdminSidebar />;
-
-      case "ASSIGNOR":
-        return <AssignorSidebar />;
-
-      case "USER":
-        return <UserSidebar />;
-
-      default:
-        return (
-          <Menu
-            mode="inline"
-            theme="dark"
-            defaultSelectedKeys={["home"]}
-            defaultOpenKeys={["sub1"]}
-            style={{ height: "100%", borderRight: 0 }}
-          >
-            <Menu.Item onClick={() => this.homeRedirect} key="home">
-              <HomeOutlined />
-
-              <span>HOME</span>
-            </Menu.Item>
-
-            {
-              <Menu.Item onClick={this.handleClick} key="login">
-                <LoginOutlined />
-                <span>LOG IN</span>
-              </Menu.Item>
-            }
-          </Menu>
-        );
-    }
-  }
-  handleClick = (e) => {
-    history.push("/".concat(e.key));
-  };
-
-  homeRedirect = (e) => {
-    history.push("/");
-  };
   render() {
     return (
       /*
@@ -113,12 +71,12 @@ class SidebarComp extends Component {
         collapsedWidth={this.state.collapsedWidth}
       >
         <div className="logo">
-          <a href="./">
-            <img src={logo} style={{ width: "60px", height: "60px" }} />
-          </a>{" "}
+          <Link to="/">
+            <img src={logo} alt="SET-Green home" style={{ width: "60px", height: "60px" }} />
+          </Link>
         </div>
 
-        {this.renderSwitch(this.props.role)}
+        <RoleMenu />
       </Sider>
     );
   }

@@ -1,10 +1,9 @@
 import "../../App.css";
 import React, { Component } from "react";
 
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import moment from "moment";
 
 import { Row, Layout, Col, Button, Table, Statistic, Descriptions } from "antd";
 const { Content } = Layout;
@@ -30,15 +29,9 @@ class ViewTeam extends Component {
     const emptyObj = {};
 
     try {
-      const res = await axios.post(
-        Authtoken.getBaseUrl() + "/api/team/get/",
-        emptyObj,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+      const res = await api.post(
+        "/api/team/get",
+        emptyObj
       );
 
       console.log("current school teams");
@@ -59,13 +52,8 @@ class ViewTeam extends Component {
     const emptyObj = {
       id: display.key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/delete", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/delete", emptyObj)
       .then((res) => {
         console.log(res);
         window.alert("The game has been denied!");

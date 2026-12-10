@@ -2,10 +2,10 @@ import "../../App.css";
 import React, { Component } from "react";
 
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import moment from "moment";
+import dayjs from "dayjs";
 
 import {
   Tabs,
@@ -31,7 +31,6 @@ import {
 } from "@ant-design/icons";
 const { RangePicker } = TimePicker;
 const { Content } = Layout;
-const { TabPane } = Tabs;
 
 function callback(key) {
   console.log(key);
@@ -45,7 +44,7 @@ function processData(supply) {
     homeTeam: row.hometeam,
     awayTeam: row.awayteam,
     location: row.location,
-    time: moment(row.time).format("MM/DD HH:mm"),
+    time: dayjs(row.time).format("MM/DD HH:mm"),
     rejected: row.rejected,
     awayAccepted: row.awayAccepted,
     selectedKeys: [],
@@ -71,9 +70,9 @@ class RescheduledGames extends Component {
       editGameLocation: "",
       editGameId: "",
       editGameRequester: "",
-      editGameDate: moment().format("YYYY-MM-DD"),
-      editGameStartTime: moment().format("HH:mm"),
-      editGameEndTime: moment().format("HH:mm"),
+      editGameDate: dayjs().format("YYYY-MM-DD"),
+      editGameStartTime: dayjs().format("HH:mm"),
+      editGameEndTime: dayjs().format("HH:mm"),
     };
   }
 
@@ -96,16 +95,10 @@ class RescheduledGames extends Component {
       id: this.props.mySchool.id,
     };
 
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/game/get/BySchool/notAccepted",
-        currentSchool,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/game/get/BySchool/notAccepted",
+        currentSchool
       )
       .then((res) => {
         // console.log("current school teams");
@@ -190,10 +183,12 @@ class RescheduledGames extends Component {
     ),
     onFilter: (value, record) =>
       record[dataIndex].toString().toLowerCase().includes(value.toLowerCase()),
-    onFilterDropdownVisibleChange: (visible) => {
+    filterDropdownProps: {
+      onOpenChange: (visible) => {
       if (visible) {
         setTimeout(() => this.searchInput.select());
       }
+    },
     },
     // render: (text) =>
     //   this.state.searchedColumn === dataIndex ? (
@@ -248,34 +243,29 @@ class RescheduledGames extends Component {
 
   rescheduleGame = () => {
     console.log("Submit>>");
-    const startDate = moment(this.state.editGameDate)
+    const startDate = dayjs(this.state.editGameDate)
       .set("hours", 0)
       .set("minutes", 0);
-    const startTime = moment(this.state.editGameStartTime, "HH:mm");
-    const endTime = moment(this.state.editGameEndTime, "HH:mm");
+    const startTime = dayjs(this.state.editGameStartTime, "HH:mm");
+    const endTime = dayjs(this.state.editGameEndTime, "HH:mm");
 
-    const gameStart = moment(startDate)
-      .add(startTime.hours(), "hour")
-      .add(startTime.minutes(), "minute");
+    const gameStart = dayjs(startDate)
+      .add(startTime.hour(), "hour")
+      .add(startTime.minute(), "minute");
 
-    const gameDuration = moment.duration(endTime.diff(startTime)).as("minutes");
+    const gameDuration = dayjs.duration(endTime.diff(startTime)).as("minutes");
     // console.log(gameDuration);
 
     const editGameObject = {
-      time: moment(gameStart).format("YYYY-MM-DD HH:mm"),
+      time: dayjs(gameStart).format("YYYY-MM-DD HH:mm"),
       duration: gameDuration,
       id: this.state.editGameId,
       urequester: this.state.editGameRequester,
     };
 
     console.log(editGameObject);
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/modify", editGameObject, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/modify", editGameObject)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           console.log(res);
@@ -307,13 +297,8 @@ class RescheduledGames extends Component {
     const aemptyObj = {
       id: display.key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/accept", aemptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/accept", aemptyObj)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           console.log(res);
@@ -335,13 +320,8 @@ class RescheduledGames extends Component {
       // hometeamId: display.hometeamId,
       // hometeam: display.hometeam,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/reject", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/reject", emptyObj)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           console.log(res);
@@ -403,7 +383,7 @@ class RescheduledGames extends Component {
         title: "Time",
         dataIndex: "time",
         key: "time",
-        // sorter: (a, b) => moment(a.date).unix() - moment(b.date).unix(),
+        // sorter: (a, b) => dayjs(a.date).unix() - dayjs(b.date).unix(),
       },
       {
         title: "Action",

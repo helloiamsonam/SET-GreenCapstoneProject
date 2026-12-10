@@ -1,32 +1,23 @@
 import React from "react";
 import "../../stylesheets/cal.css";
-import axios from "axios";
-import moment from "moment";
+import api, { spread } from "../../api/client";
+import dayjs from "dayjs";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import { isMobile } from "react-device-detect";
-import { Schedule } from "@syncfusion/ej2-react-schedule";
+import { isMobile } from "../../Utility/device";
 
-import {
-  Inject,
-  ScheduleComponent,
-  Day,
-  Week,
-  ViewsDirective,
-  Month,
-  ViewDirective,
-} from "@syncfusion/ej2-react-schedule";
+import GameCalendar from "./GameCalendar";
 
-import { extend } from "@syncfusion/ej2-base";
-import { Layout, Button, Spin, Select, PageHeader } from "antd";
+import { Layout, Button, Spin, Select } from "antd";
+import PageHeader from "../Layout/PageHeader";
 const { Content } = Layout;
 const { Option } = Select;
 
 function processData(rawEvents) {
   return rawEvents.result.map((event) => ({
     Id: event.id,
-    StartTime: moment(event.time, "YYYY-MM-DD HH:mm").toISOString(),
-    EndTime: moment(event.time, "YYYY-MM-DD HH:mm")
+    StartTime: dayjs(event.time, "YYYY-MM-DD HH:mm").toISOString(),
+    EndTime: dayjs(event.time, "YYYY-MM-DD HH:mm")
       .add(event.duration, "minute")
       .toISOString(),
     Subject: `${event.hometeam} vs ${event.awayteam}`,
@@ -65,25 +56,15 @@ class GeneralCalendar extends React.Component {
     }
 
     const emptyBody = {};
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/get/all", emptyBody, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/get/all", emptyBody)
       .then((res) => {
         console.log(res.data);
         let pData = processData(res.data);
         console.log(pData);
         console.log("UP>>");
         this.setState({
-          jData: extend(
-            [],
-            pData.filter((Gcal) => Gcal.FullyApproved),
-            null,
-            true
-          ),
+          jData: pData.filter((Gcal) => Gcal.FullyApproved),
         });
       });
   }
@@ -95,20 +76,14 @@ class GeneralCalendar extends React.Component {
       const forTeam = {
         id: ben,
       };
-      return axios.post(
-        Authtoken.getBaseUrl() + "/api/team/get/bySchool",
-        forTeam,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+      return api.post(
+        "/api/team/get/bySchool",
+        forTeam
       );
     }
 
-    axios.all([getTeam()]).then(
-      axios.spread((getHomeTeamResponse) => {
+    Promise.all([getTeam()]).then(
+      spread((getHomeTeamResponse) => {
         // Both requests are now complete
         console.log(getHomeTeamResponse.data.result);
         this.setState({ homeTeamObject: getHomeTeamResponse.data.result });
@@ -160,7 +135,6 @@ class GeneralCalendar extends React.Component {
   }
 
   // Links that could be helpful
-  // https://github.com/syncfusion/ej2-react-samples/blob/master/src/schedule/local-data.jsx
 
   render() {
     const { fetching, data, value } = this.state;
@@ -188,33 +162,13 @@ class GeneralCalendar extends React.Component {
             subTitle="This calendar view displays all the upcoming scheduled games in the state."
           />
         </div>
-        <ScheduleComponent
+        <GameCalendar
           currentView={this.state.currentView}
-          eventSettings={{
-            dataSource: this.state.alternative
+          events={this.state.alternative
               ? this.state.alternativeData
-              : this.state.jData,
-            template: this.eventTemplate.bind(this),
-          }}
-          id="schedule"
-          readonly={true}
-          style={{
-            maxHeight: "55%",
-            minHeight: "100%",
-            minWidth: "46vh",
-            marginLeft: "0",
-          }}
-        >
-          {
-            <ViewsDirective>
-              <ViewDirective option="Month" />
-              <ViewDirective option="Week" />
-              <ViewDirective option="Day" />
-            </ViewsDirective>
-          }
-
-          <Inject services={[Day, Week, Month]} />
-        </ScheduleComponent>
+              : this.state.jData}
+          renderEvent={this.eventTemplate.bind(this)}
+        />
       </Content>
     );
   }

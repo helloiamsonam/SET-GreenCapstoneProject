@@ -1,150 +1,58 @@
-import React, { Component } from "react";
-import axios from "axios";
-import Authtoken from "../../Utility/AuthToken";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { Button, Layout, Result } from "antd";
+import { LoadingOutlined } from "@ant-design/icons";
+import api from "../../api/client";
+import { saveSession } from "../../api/session";
 import "../../App.css";
 import "../../stylesheets/layout.css";
-import { Layout, Result, Button, Spin } from "antd";
-import queryString from "query-string";
-import history from "../../Utility/history";
-import { LoadingOutlined } from "@ant-design/icons";
+
 const { Content } = Layout;
 
-class VerifyAccount extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      loading: true,
-      username: "",
-      password: "",
-    };
-  }
+/**
+ * Landing page of the invitation email (/verify/login?u=email&p=one-time-password).
+ * Signs the user in once and sends them to choose their own password.
+ */
+export default function VerifyAccount() {
+  const [params] = useSearchParams();
+  const username = params.get("u");
+  const password = params.get("p");
+  const [failed, setFailed] = useState(!username || !password);
 
-  async componentDidMount() {
-    console.log("I am here");
-    console.log(this.props.location.search);
-
-    this.setState({
-      username: queryString.parse(this.props.location.search).u,
-      password: queryString.parse(this.props.location.search).p,
-    });
-    if (this.state.username) {
-      this.setState({ loading: false });
+  useEffect(() => {
+    if (!username || !password) {
+      return;
     }
+    api
+      .post("/api/auth/login/invite", { username, password })
+      .then((res) => {
+        saveSession({ username, token: res.data.token, role: res.data.roles[0].authority });
+        // Full reload so the store picks up the new session.
+        window.location.assign("/changePassword");
+      })
+      .catch(() => setFailed(true));
+  }, [username, password]);
 
-    try {
-      const res = await axios.get(
-        Authtoken.getBaseUrl() +
-          `/api/auth/login?u=${
-            queryString.parse(this.props.location.search).u
-          }&p=${queryString.parse(this.props.location.search).p}`
-      );
-
-      const saveDatainFormat = {
-        username: this.state.username,
-        token: res.data.token,
-        role: res.data.roles[0].authority,
-      };
-      localStorage.setItem("userInfo", JSON.stringify(saveDatainFormat));
-      window.location = "../../changePassword";
-    } catch (e) {
-      console.error(`Problem fetching data ${e}`);
-    }
-  }
-  // .then((res) => {
-  //   if (res.data.success) {
-  //     console.log(res);
-  //     console.log("inside >>");
-  //     const saveDatainFormat = {
-  //       username: this.state.username,
-  //       token: res.data.token,
-  //       role: res.data.roles[0].authority,
-  //     };
-  //     localStorage.setItem("userInfo", JSON.stringify(saveDatainFormat));
-
-  //     window.location = "../../changePassword";
-  //     // history.push("/changePassword");
-  //   }
-  // });
-
-  render() {
-    console.log(this.state.username);
-    console.log(this.state.password);
-    if (this.state.username) {
-      //
-    }
-
-    // const confirmAndProceed = () => {
-    //   console.log("clicke>>");
-    //   console.log(this.state.username);
-
-    // axios
-    //   .get(
-    //     `https://d3dqstghi7h8sb.cloudfront.net/api/auth/login?u=${this.state.username}&p=${this.state.password}`
-    //   )
-    //   .then((res) => {
-    //     if (res.data.success) {
-    //       console.log(res);
-    //       console.log("inside >>");
-    //       const saveDatainFormat = {
-    //         username: this.state.username,
-    //         token: res.data.token,
-    //         role: res.data.roles[0].authority,
-    //       };
-    //       localStorage.setItem("userInfo", JSON.stringify(saveDatainFormat));
-
-    //       window.location = "../../changePassword";
-    //       // history.push("/changePassword");
-    //     }
-    //   })
-
-    //   console.log(res.data);
-    //   console.log("in>>");
-
-    //
-
-    // window.location =
-    //   "http://setgscheduling.s3-website.us-east-2.amazonaws.com/changePassword";
-    // setTimeout(() => {
-    //   history.push("./");
-    // }, 3000);
-    // setTimeout(() => {
-    //   history.push("/changePassword");
-    // }, 3000);
-
-    // history.push("/changePassword");
-    // )
-    // .catch((e) => {
-    //   console.log(e);
-    // });
-    // };
-
-    return (
-      <Content
-        className="site-layout-background"
-        style={{
-          padding: 24,
-          margin: 0,
-          minHeight: 580,
-        }}
-      >
+  return (
+    <Content className="site-layout-background" style={{ padding: 24, margin: 0, minHeight: 580 }}>
+      {failed ? (
+        <Result
+          status="warning"
+          title="This invitation link is not valid any more"
+          subTitle="It may already have been used. Sign in with your password, or ask your assignor for a new invitation."
+          extra={
+            <Button type="primary" href="/login">
+              Go to sign in
+            </Button>
+          }
+        />
+      ) : (
         <Result
           icon={<LoadingOutlined />}
-          title="Welome to the System"
-          subTitle="In order to complete registration, you have to chagne the password. Please click button below to change password."
-          extra={[
-            <Button
-              type="primary"
-              // onClick={confirmAndProceed}
-              key="console"
-            >
-              Change Password
-            </Button>,
-            <Button key="buy">No Thanks, Log me out !</Button>,
-          ]}
+          title="Welcome to the system"
+          subTitle="Signing you in. You will then choose your own password to complete registration."
         />
-      </Content>
-    );
-  }
+      )}
+    </Content>
+  );
 }
-
-export default VerifyAccount;

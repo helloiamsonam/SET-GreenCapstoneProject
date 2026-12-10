@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { Form, Input, Button, Layout, List, Select, Skeleton } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
@@ -20,16 +20,10 @@ class ViewSchool extends Component {
 
   componentDidMount() {
     const schoolBody = {};
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/all",
-        schoolBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1]
-          }
-        }
+        "/api/location/school/get/all",
+        schoolBody
       )
       .then(res => {
         console.log(res.data);
@@ -45,16 +39,10 @@ class ViewSchool extends Component {
     const deleteObject = {
       id: item.id
     };
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/remove",
-        deleteObject,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1]
-          }
-        }
+        "/api/location/school/remove",
+        deleteObject
       )
       .then(res => {
         window.alert("The school has been deleted successfully!!");

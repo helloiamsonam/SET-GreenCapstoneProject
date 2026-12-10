@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 
 import { Form, Input, Button, Layout, Select, Modal } from "antd";
@@ -24,16 +24,10 @@ class InviteToSystem extends Component {
 
   componentDidMount() {
     const schoolBody = {};
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/all",
-        schoolBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/school/get/all",
+        schoolBody
       )
       .then((res) => {
         console.log(res.data);
@@ -80,13 +74,8 @@ class InviteToSystem extends Component {
       role,
     };
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/auth/createuser", objCreate, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/auth/createuser", objCreate)
       .then((res) => {
         // window.alert("User has been invited successfully!!");
         // window.location.reload();

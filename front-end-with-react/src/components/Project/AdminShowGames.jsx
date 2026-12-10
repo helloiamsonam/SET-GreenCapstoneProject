@@ -1,11 +1,11 @@
 import "../../App.css";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import moment from "moment";
-import { isMobile } from "react-device-detect";
+import dayjs from "dayjs";
+import { isMobile } from "../../Utility/device";
 
 import {
   Row,
@@ -76,13 +76,8 @@ class AdminShowGames extends Component {
   fetchApi = () => {
     const emptyObj = {};
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/get/all", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/get/all", emptyObj)
       .then((res) => {
         console.log(res);
         if (res.data.httpStatusCode == 202) {
@@ -152,10 +147,12 @@ class AdminShowGames extends Component {
     ),
     onFilter: (value, record) =>
       record[dataIndex].toString().toLowerCase().includes(value.toLowerCase()),
-    onFilterDropdownVisibleChange: (visible) => {
+    filterDropdownProps: {
+      onOpenChange: (visible) => {
       if (visible) {
         setTimeout(() => this.searchInput.select());
       }
+    },
     },
     // render: (text) =>
     //   this.state.searchedColumn === dataIndex ? (
@@ -189,13 +186,8 @@ class AdminShowGames extends Component {
     const aemptyObj = {
       id: display.key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/admin/game/verify", aemptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/admin/game/verify", aemptyObj)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           console.log(res);
@@ -215,13 +207,8 @@ class AdminShowGames extends Component {
     const emptyObj = {
       id: display.key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/reject", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/reject", emptyObj)
       .then((res) => {
         console.log(res);
         if (res.data.httpStatusCode == 202) {
@@ -246,7 +233,7 @@ class AdminShowGames extends Component {
       homeTeam: row.hometeam,
       awayTeam: row.awayteam,
       location: row.location,
-      time: moment(row.time).format("MM/DD HH:mm"),
+      time: dayjs(row.time).format("MM/DD HH:mm"),
       rejected: row.rejected,
       awayAccepted: row.awayAccepted,
       alreadyDecided: row.uapprover,

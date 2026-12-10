@@ -1,10 +1,10 @@
 import "../../App.css";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import moment from "moment";
+import dayjs from "dayjs";
 
 import {
   Row,
@@ -51,13 +51,8 @@ class AdminRejectedGames extends Component {
   fetchApi = () => {
     const emptyObj = {};
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/get/all", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/get/all", emptyObj)
       .then((res) => {
         console.log(res);
         if (res.data.httpStatusCode == 202) {
@@ -124,10 +119,12 @@ class AdminRejectedGames extends Component {
     ),
     onFilter: (value, record) =>
       record[dataIndex].toString().toLowerCase().includes(value.toLowerCase()),
-    onFilterDropdownVisibleChange: (visible) => {
+    filterDropdownProps: {
+      onOpenChange: (visible) => {
       if (visible) {
         setTimeout(() => this.searchInput.select());
       }
+    },
     },
     // render: (text) =>
     //   this.state.searchedColumn === dataIndex ? (
@@ -165,7 +162,7 @@ class AdminRejectedGames extends Component {
       homeTeam: row.hometeam,
       awayTeam: row.awayteam,
       location: row.location,
-      time: moment(row.time).format("MM/DD HH:mm"),
+      time: dayjs(row.time).format("MM/DD HH:mm"),
       rejected: row.rejected,
       awayAccepted: row.awayAccepted,
       alreadyDecided: row.uapprover,

@@ -1,5 +1,5 @@
 import React from "react";
-import { withRouter } from "react-router-dom";
+import { withRouter } from "../../Utility/withRouter";
 import AuthToken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
 import { loginAction } from "../../actions/loginAction";

@@ -1,8 +1,8 @@
 import "../../App.css";
-import moment from "moment";
+import dayjs from "dayjs";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
 
@@ -23,7 +23,6 @@ import {
 import { SearchOutlined, FilterOutlined } from "@ant-design/icons";
 
 const { Content } = Layout;
-const { TabPane } = Tabs;
 let justForData = [
   { text: "Alexandria ", value: "Alexandria " },
   { text: "Bera", value: "Linda" },
@@ -39,8 +38,8 @@ function processData(supply) {
     homeTeam: row.hometeam,
     awayTeam: row.awayteam,
     location: row.location,
-    time: moment(row.time).format("MM/DD HH:mm"),
-    createdDate: moment(row.create_At).format("MM/DD"),
+    time: dayjs(row.time).format("MM/DD HH:mm"),
+    createdDate: dayjs(row.create_At).format("MM/DD"),
   }));
 }
 
@@ -52,12 +51,12 @@ class UnfilteredGames extends Component {
       game: [],
       school: [],
       isRejected: null,
-      monthSelected: moment(),
+      monthSelected: dayjs(),
       filter: false,
       dateFiltered: [],
       refresh: false,
 
-      // MonthFilter: moment.format("MM/DD HH:mm"),
+      // MonthFilter: dayjs.format("MM/DD HH:mm"),
     };
   }
 
@@ -79,16 +78,10 @@ class UnfilteredGames extends Component {
       id: this.props.mySchool.id,
     };
 
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/game/get/BySchool/all",
-        currentSchool,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/game/get/BySchool/all",
+        currentSchool
       )
       .then((res) => {
         // console.log("current school teams");
@@ -151,10 +144,12 @@ class UnfilteredGames extends Component {
     ),
     onFilter: (value, record) =>
       record[dataIndex].toString().toLowerCase().includes(value.toLowerCase()),
-    onFilterDropdownVisibleChange: (visible) => {
+    filterDropdownProps: {
+      onOpenChange: (visible) => {
       if (visible) {
         setTimeout(() => this.searchInput.select());
       }
+    },
     },
     // render: (text) =>
     //   this.state.searchedColumn === dataIndex ? (
@@ -197,14 +192,14 @@ class UnfilteredGames extends Component {
     }
 
     console.log("month has been selected");
-    let mySelectedMonth = moment(date, "M")?.format("M");
+    let mySelectedMonth = dayjs(date, "M")?.format("M");
     // this.setState({ monthSelected: dateString });
-    // console.log(moment(date, "M")?.format("M"));
+    // console.log(dayjs(date, "M")?.format("M"));
     // console.log(mySelectedMonth);
     this.setState({ monthSelected: date, filter: true });
     const toBePassed = this.state.game.filter(function (filtered) {
       console.log(filtered.time);
-      let passedDate = moment(filtered.time, "MM/DD HH:mm").format("M");
+      let passedDate = dayjs(filtered.time, "MM/DD HH:mm").format("M");
       console.log("aaaa", passedDate);
       console.log("bbbb", mySelectedMonth);
       if (passedDate == mySelectedMonth) {
@@ -234,13 +229,8 @@ class UnfilteredGames extends Component {
     const aemptyObj = {
       id: display.key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/accept", aemptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/accept", aemptyObj)
       .then((res) => {
         console.log(res);
         window.alert("The game has been approved!");
@@ -255,13 +245,8 @@ class UnfilteredGames extends Component {
       // hometeamId: display.hometeamId,
       // hometeam: display.hometeam,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/reject", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/reject", emptyObj)
       .then((res) => {
         console.log(res);
         window.alert("The game has been denied!");
@@ -274,9 +259,9 @@ class UnfilteredGames extends Component {
   render() {
     const { game } = this.state;
     // this.setState({MonthFilter:})
-    let date = moment("02/06 02:35", "MM/DD HH:mm");
+    let date = dayjs("02/06 02:35", "MM/DD HH:mm");
 
-    // moment.format("MM/DD HH:mm");
+    // dayjs.format("MM/DD HH:mm");
     console.log(">game");
     console.log(game);
     console.log(date.format("M"));
@@ -284,10 +269,10 @@ class UnfilteredGames extends Component {
     console.log(this.state.monthSelected?.format("M"));
 
     const tableData = game.sort(
-      (a, b) => moment(a.time).unix() - moment(b.time).unix()
+      (a, b) => dayjs(a.time).unix() - dayjs(b.time).unix()
     );
     //   console.log(compareDate.time);
-    //   let passedDate = moment(compareDate.time, "MM/DD HH:mm");
+    //   let passedDate = dayjs(compareDate.time, "MM/DD HH:mm");
     //   console.log(passedDate.format("M"));
     //   // if (this.state.monthSelected) {
     //   //   let myDate = this.state.monthSelected?.format("M");

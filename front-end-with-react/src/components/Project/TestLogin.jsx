@@ -1,6 +1,7 @@
 import "../../App.css";
+import { Link } from "react-router";
 import React from "react";
-import { withRouter } from "react-router-dom";
+import { withRouter } from "../../Utility/withRouter";
 import AuthToken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
 import { loginAction } from "../../actions/loginAction";
@@ -139,6 +140,9 @@ class TestLogin extends React.Component {
               <Button type="primary" htmlType="submit" onClick={this.login}>
                 Submit
               </Button>
+            </Form.Item>
+            <Form.Item {...tailLayout}>
+              <Link to="/forgotPassword">Forgot your password?</Link>
             </Form.Item>
           </Form>
         </div>

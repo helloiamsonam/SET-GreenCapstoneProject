@@ -1,18 +1,10 @@
-import axios from "axios";
-import moment from "moment";
+import api from "../../api/client";
+import dayjs from "dayjs";
 
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
-import {
-  Table,
-  Tag,
-  Button,
-  Form,
-  PageHeader,
-  Modal,
-  Input,
-  Layout,
-} from "antd";
+import { Table, Tag, Button, Form, Modal, Input, Layout } from "antd";
+import PageHeader from "../Layout/PageHeader";
 // import { PlusOutlined } from "@ant-design/icons";
 const { Content } = Layout;
 const { TextArea } = Input;
@@ -23,7 +15,7 @@ function processData(supply) {
   return supply.map((row) => ({
     key: row.id,
     team: row.tm.tmName,
-    date: moment(row.dte).format("YYYY-MM-DD"),
+    date: dayjs(row.dte).format("YYYY-MM-DD"),
   }));
 }
 
@@ -65,13 +57,8 @@ class ViewBadDays extends Component {
 
   fetchApi = () => {
     const noticeObj = {};
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/day/bad/get/all", noticeObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/day/bad/get/all", noticeObj)
       .then((res) => {
         console.log(res);
         this.setState({
@@ -86,13 +73,8 @@ class ViewBadDays extends Component {
       id: record.key,
     };
     console.log(deleteObj);
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/day/bad/remove", deleteObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/day/bad/remove", deleteObj)
       .then((res) => {
         if (res.status == 200) {
           console.log(res);

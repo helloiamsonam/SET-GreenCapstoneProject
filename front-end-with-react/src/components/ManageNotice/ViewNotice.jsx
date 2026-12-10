@@ -1,16 +1,8 @@
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
-import {
-  Table,
-  Tag,
-  Button,
-  Form,
-  PageHeader,
-  Modal,
-  Input,
-  Layout,
-} from "antd";
+import { Table, Tag, Button, Form, Modal, Input, Layout } from "antd";
+import PageHeader from "../Layout/PageHeader";
 // import { PlusOutlined } from "@ant-design/icons";
 const { Content } = Layout;
 const { TextArea } = Input;
@@ -53,13 +45,8 @@ class ViewNOtice extends Component {
 
   fetchApi = () => {
     const noticeObj = {};
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/notice/get", noticeObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/notice/get", noticeObj)
       .then((res) => {
         console.log(res);
         this.setState({
@@ -73,13 +60,8 @@ class ViewNOtice extends Component {
     const deleteObj = {
       id: key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/notice/delete", deleteObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/notice/delete", deleteObj)
       .then((res) => {
         if (res.status == 200) {
           console.log(res);

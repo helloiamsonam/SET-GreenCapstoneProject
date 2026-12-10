@@ -1,10 +1,8 @@
 import "../../App.css";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import moment from "moment";
 import TestPendingGames from "./TestPending";
 import UnfilteredGames from "./UnfilteredGames";
 import RequestedGames from "./RequestedGame";
@@ -21,7 +19,6 @@ import {
   Descriptions,
 } from "antd";
 const { Content } = Layout;
-const { TabPane } = Tabs;
 
 function callback(key) {
   console.log(key);
@@ -54,42 +51,34 @@ class AllGames extends Component {
           minHeight: 580,
         }}
       >
-        <Tabs defaultActiveKey="1" onChange={callback} size="large">
-          <TabPane
-            tab={
-              <h6>
+        <Tabs defaultActiveKey="1" onChange={callback} size="large"
+          items={[
+            {
+              key: "1",
+              label: (<h6>
                 All Games <ArrowUpOutlined />
                 <ArrowDownOutlined />
-              </h6>
-            }
-            key="1"
-          >
-            <UnfilteredGames />
-          </TabPane>
-
-          <TabPane
-            tab={
-              <h6>
+              </h6>),
+              children: <UnfilteredGames />,
+            },
+            {
+              key: "2",
+              label: (<h6>
                 Pending Games
                 <ArrowDownOutlined />
-              </h6>
-            }
-            key="2"
-          >
-            <TestPendingGames />
-          </TabPane>
-          <TabPane
-            tab={
-              <h6>
+              </h6>),
+              children: <TestPendingGames />,
+            },
+            {
+              key: "3",
+              label: (<h6>
                 Requested Games
                 <ArrowUpOutlined />
-              </h6>
-            }
-            key="3"
-          >
-            <RequestedGames />
-          </TabPane>
-        </Tabs>
+              </h6>),
+              children: <RequestedGames />,
+            },
+          ]}
+        />
       </Content>
     );
   }

@@ -1,21 +1,13 @@
 import "../../App.css";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
 
-import {
-  Row,
-  Col,
-  Button,
-  PageHeader,
-  Tabs,
-  Statistic,
-  Descriptions,
-} from "antd";
+import { Row, Col, Button, Tabs, Statistic, Descriptions } from "antd";
+import PageHeader from "../Layout/PageHeader";
 
-const { TabPane } = Tabs;
 
 const renderContent = (display, column = 2) => (
   <Descriptions size="small" column={column}>
@@ -57,13 +49,8 @@ class ApprovedGame extends Component {
     const currentSchool = {
       id: this.props.mySchool.id,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/get/bySchool", currentSchool, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/get/bySchool", currentSchool)
       .then((res) => {
         console.log("current school teams");
         console.log(res.data.result);
@@ -75,16 +62,10 @@ class ApprovedGame extends Component {
           const emptyBody = {
             id: res.data.result[index].id,
           };
-          axios
+          api
             .post(
-              Authtoken.getBaseUrl() + "/api/game/get/ByTeamId/all",
-              emptyBody,
-              {
-                headers: {
-                  Authorization:
-                    "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-                },
-              }
+              "/api/game/get/ByTeamId/all",
+              emptyBody
             )
             .then((res) => {
               console.log("i am resut of nested loop");
@@ -107,13 +88,8 @@ class ApprovedGame extends Component {
     const aemptyObj = {
       id: display.id,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/accept", aemptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/accept", aemptyObj)
       .then((res) => {
         console.log(res);
         window.alert("The game has been approved!");
@@ -127,13 +103,8 @@ class ApprovedGame extends Component {
       data: id,
     };
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/reject", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/reject", emptyObj)
       .then((res) => {
         window.alert("The game has been denied!");
         // This needs fix later on

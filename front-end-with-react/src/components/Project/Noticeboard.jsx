@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
 import { Carousel } from "antd";
@@ -14,8 +14,8 @@ class Noticeboard extends Component {
   componentDidMount() {
     const noticeObj = { data: 1 };
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/notice/get", noticeObj, {
+    api
+      .post("/api/notice/get", noticeObj, {
         headers: {},
       })
       .then((res) => {

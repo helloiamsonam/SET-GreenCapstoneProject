@@ -1,9 +1,9 @@
 import React, { Component } from "react";
 import "../../stylesheets/createGame.css";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
-import { Modal, Button, PageHeader, Descriptions } from "antd";
-import { connect } from "react-redux";
+import { Modal, Button, Descriptions } from "antd";
+import PageHeader from "../Layout/PageHeader";
 
 const renderContent = (details, column = 2) => (
   <Descriptions size="small" column={column}>
@@ -32,13 +32,8 @@ class ShowAllUser extends Component {
   componentDidMount() {
     console.log(this.props.token);
     const emptyBody = {};
-    axios
-      .get(Authtoken.getBaseUrl() + "/api/test/showUser", {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .get("/api/admin/users")
       .then((res) => {
         console.log(res.data);
         this.setState({ users: res.data, loading: false });
@@ -52,13 +47,8 @@ class ShowAllUser extends Component {
       id: id,
     };
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/admin/user/remove", emptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/admin/user/remove", emptyObj)
       .then((res) => {
         console.log(res);
         this.deleteSuccess();

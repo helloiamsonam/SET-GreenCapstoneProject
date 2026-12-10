@@ -1,18 +1,10 @@
-import axios from "axios";
-import moment from "moment";
+import api from "../../api/client";
+import dayjs from "dayjs";
 import { connect } from "react-redux";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
-import {
-  Table,
-  Tag,
-  Button,
-  Form,
-  PageHeader,
-  Modal,
-  Input,
-  Layout,
-} from "antd";
+import { Table, Tag, Button, Form, Modal, Input, Layout } from "antd";
+import PageHeader from "../Layout/PageHeader";
 // import { PlusOutlined } from "@ant-design/icons";
 const { Content } = Layout;
 const { TextArea } = Input;
@@ -25,7 +17,7 @@ function processData(supply) {
     homeTeam: row.hometeam,
     awayTeam: row.awayteam,
     location: row.location,
-    time: moment(row.time).format("MM/DD HH:mm"),
+    time: dayjs(row.time).format("MM/DD HH:mm"),
     rejected: row.rejected,
     awayAccepted: row.awayAccepted,
     selectedKeys: [],
@@ -48,16 +40,10 @@ class UserNotification extends Component {
     const currentSchool = {
       id: this.props.school.id,
     };
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/game/get/BySchoolId/hasNotification",
-        currentSchool,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/game/get/BySchoolId/hasNotification",
+        currentSchool
       )
       .then((res) => {
         console.log(res);
@@ -84,13 +70,8 @@ class UserNotification extends Component {
       id: record.key,
     };
     console.log(deleteObj);
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/day/bad/remove", deleteObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/day/bad/remove", deleteObj)
       .then((res) => {
         if (res.status == 200) {
           console.log(res);
@@ -125,7 +106,7 @@ class UserNotification extends Component {
         title: "Time",
         dataIndex: "time",
         key: "time",
-        // sorter: (a, b) => moment(a.date).unix() - moment(b.date).unix(),
+        // sorter: (a, b) => dayjs(a.date).unix() - dayjs(b.date).unix(),
       },
     ];
     return (

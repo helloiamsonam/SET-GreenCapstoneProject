@@ -1,17 +1,7 @@
-import axios from "axios";
-import moment from "moment";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
-import {
-  Table,
-  Tag,
-  Button,
-  Form,
-  PageHeader,
-  Modal,
-  Input,
-  Layout,
-} from "antd";
+import { Table, Tag, Button, Form, Modal, Input, Layout } from "antd";
+import PageHeader from "../Layout/PageHeader";
 // import { PlusOutlined } from "@ant-design/icons";
 const { Content } = Layout;
 const { TextArea } = Input;

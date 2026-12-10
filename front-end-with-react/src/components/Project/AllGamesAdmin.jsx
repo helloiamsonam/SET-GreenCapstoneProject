@@ -22,7 +22,6 @@ import {
   Descriptions,
 } from "antd";
 const { Content } = Layout;
-const { TabPane } = Tabs;
 
 function callback(key) {
   console.log(key);
@@ -52,42 +51,34 @@ class AllGamesAdmin extends Component {
           minHeight: 580,
         }}
       >
-        <Tabs size="large" defaultActiveKey="1" onChange={callback}>
-          <TabPane
-            tab={
-              <h6>
+        <Tabs size="large" defaultActiveKey="1" onChange={callback}
+          items={[
+            {
+              key: "1",
+              label: (<h6>
                 Pending Games&nbsp;
                 <ExclamationCircleTwoTone twoToneColor="#FFA500" />
-              </h6>
-            }
-            key="1"
-          >
-            <AdminPendingGames />
-          </TabPane>
-
-          <TabPane
-            tab={
-              <h6>
+              </h6>),
+              children: <AdminPendingGames />,
+            },
+            {
+              key: "2",
+              label: (<h6>
                 Approved Games&nbsp;
                 <CheckCircleTwoTone twoToneColor="#52c41a" />
-              </h6>
-            }
-            key="2"
-          >
-            <AdminApprovedGames />
-          </TabPane>
-          <TabPane
-            tab={
-              <h6>
+              </h6>),
+              children: <AdminApprovedGames />,
+            },
+            {
+              key: "3",
+              label: (<h6>
                 Rejected Games&nbsp;
                 <CloseCircleTwoTone twoToneColor="#FF0000" />
-              </h6>
-            }
-            key="3"
-          >
-            <AdminRejectedGames />
-          </TabPane>
-        </Tabs>
+              </h6>),
+              children: <AdminRejectedGames />,
+            },
+          ]}
+        />
       </Content>
     );
   }

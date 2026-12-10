@@ -1,21 +1,13 @@
 import "../../App.css";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
 
-import {
-  Row,
-  Col,
-  Button,
-  PageHeader,
-  Tabs,
-  Statistic,
-  Descriptions,
-} from "antd";
+import { Row, Col, Button, Tabs, Statistic, Descriptions } from "antd";
+import PageHeader from "../Layout/PageHeader";
 
-const { TabPane } = Tabs;
 
 const renderContent = (display, column = 2) => (
   <Descriptions size="small" column={column}>
@@ -56,13 +48,8 @@ class RejectedGames extends Component {
     const currentSchool = {
       id: this.props.mySchool.id,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/get/bySchool", currentSchool, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/get/bySchool", currentSchool)
       .then((res) => {
         console.log("current school teams");
         console.log(res.data.result);
@@ -74,16 +61,10 @@ class RejectedGames extends Component {
           const emptyBody = {
             id: res.data.result[index].id,
           };
-          axios
+          api
             .post(
-              Authtoken.getBaseUrl() + "/api/game/get/ByTeamId/rejected",
-              emptyBody,
-              {
-                headers: {
-                  Authorization:
-                    "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-                },
-              }
+              "/api/game/get/ByTeamId/rejected",
+              emptyBody
             )
             .then((res) => {
               console.log("i am resut of nested loop");
@@ -109,7 +90,7 @@ class RejectedGames extends Component {
     // };
 
     // axios
-    //   .post(Authtoken.getBaseUrl() + "/api/game/delete", emptyObj, {
+    //   .post("/api/game/delete", emptyObj, {
     //     headers: {
     //       Authorization: "Bearer " + this.props.token,
     //     },

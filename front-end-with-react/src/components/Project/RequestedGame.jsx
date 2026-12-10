@@ -1,10 +1,10 @@
 import "../../App.css";
 import React, { Component } from "react";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { connect } from "react-redux";
-import moment from "moment";
+import dayjs from "dayjs";
 
 import {
   Tabs,
@@ -30,7 +30,6 @@ import {
 } from "@ant-design/icons";
 
 const { Content } = Layout;
-const { TabPane } = Tabs;
 
 function callback(key) {
   console.log(key);
@@ -42,7 +41,7 @@ function processData(supply) {
     homeTeam: row.hometeam,
     awayTeam: row.awayteam,
     location: row.location,
-    time: moment(row.time).format("MM/DD HH:mm"),
+    time: dayjs(row.time).format("MM/DD HH:mm"),
     rejected: row.rejected,
     awayAccepted: row.awayAccepted,
   }));
@@ -78,16 +77,10 @@ class RequestedGame extends Component {
       id: this.props.mySchool.id,
     };
 
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/game/get/BySchool/notApproved",
-        currentSchool,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/game/get/BySchool/notApproved",
+        currentSchool
       )
       .then((res) => {
         // console.log("current school teams");
@@ -155,10 +148,12 @@ class RequestedGame extends Component {
     ),
     onFilter: (value, record) =>
       record[dataIndex].toString().toLowerCase().includes(value.toLowerCase()),
-    onFilterDropdownVisibleChange: (visible) => {
+    filterDropdownProps: {
+      onOpenChange: (visible) => {
       if (visible) {
         setTimeout(() => this.searchInput.select());
       }
+    },
     },
     // render: (text) =>
     //   this.state.searchedColumn === dataIndex ? (
@@ -191,13 +186,8 @@ class RequestedGame extends Component {
     const aemptyObj = {
       data: key,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/delete", aemptyObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/delete", aemptyObj)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           this.successMsg("Great! Game has been deleted.");

@@ -1,9 +1,3 @@
-import history from "../Utility/history";
-
-export const toggleAction = () => {
-  return dispatch => {
-    dispatch({
-      type: "SIDEBAR_TOGGLE"
-    });
-  };
+export const toggleAction = () => (dispatch) => {
+  dispatch({ type: "SIDEBAR_TOGGLE" });
 };

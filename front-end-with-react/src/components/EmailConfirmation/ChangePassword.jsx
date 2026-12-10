@@ -1,11 +1,11 @@
 import React, { Component } from "react";
 import "../../App.css";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import "../../stylesheets/layout.css";
 import { logoutAction } from "../../actions/loginAction";
 import { Layout } from "antd";
-import { Modal, message, Form, Input, Button, Checkbox } from "antd";
+import { Modal, Form, Input, Button, Checkbox } from "antd";
 
 import { connect } from "react-redux";
 const { Content } = Layout;
@@ -25,13 +25,8 @@ class ChangePassword extends Component {
       email: this.props.username,
       password: this.state.password,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/auth/setPassword", pwObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/auth/setPassword", pwObj)
       .then((res) => {
         console.log(res);
         this.success();

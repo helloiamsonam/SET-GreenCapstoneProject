@@ -1,9 +1,9 @@
 import React, { Component } from "react";
 import { createGameAction } from "../../actions/loginAction";
-import moment from "moment";
+import dayjs from "dayjs";
 import { connect } from "react-redux";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import "../../stylesheets/mediaQue.css";
 import SecondForm from "./SecondaryCreateGame";
@@ -41,9 +41,9 @@ class AdminCreateGame extends Component {
     teamAName: "",
     teamAId: "",
     gameTime: "",
-    gameDate: moment().format("YYYY-MM-DD"),
-    gameStartTime: moment().format("HH:mm"),
-    gameEndTime: moment().format("HH:mm"),
+    gameDate: dayjs().format("YYYY-MM-DD"),
+    gameStartTime: dayjs().format("HH:mm"),
+    gameEndTime: dayjs().format("HH:mm"),
     gameLocation: "",
     finalTeamAData: [],
     nextStep: false,
@@ -54,16 +54,10 @@ class AdminCreateGame extends Component {
   }
 
   fetchTeamADistrict = () => {
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/district/get",
-        {},
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/district/get",
+        {}
       )
       .then((res) => {
         this.setState({ teamADistrictObj: res.data.result });
@@ -112,21 +106,21 @@ class AdminCreateGame extends Component {
 
   gameSubmit = (e) => {
     e.preventDefault();
-    const startDate = moment(this.state.gameDate)
+    const startDate = dayjs(this.state.gameDate)
       .set("hours", 0)
       .set("minutes", 0);
-    const startTime = moment(this.state.gameStartTime, "HH:mm");
-    const endTime = moment(this.state.gameEndTime, "HH:mm");
+    const startTime = dayjs(this.state.gameStartTime, "HH:mm");
+    const endTime = dayjs(this.state.gameEndTime, "HH:mm");
 
-    const gameStart = moment(startDate)
-      .add(startTime.hours(), "hour")
-      .add(startTime.minutes(), "minute");
+    const gameStart = dayjs(startDate)
+      .add(startTime.hour(), "hour")
+      .add(startTime.minute(), "minute");
 
-    const gameDuration = moment.duration(endTime.diff(startTime)).as("minutes");
+    const gameDuration = dayjs.duration(endTime.diff(startTime)).as("minutes");
     console.log(gameDuration);
 
     const gameObject = {
-      time: moment(gameStart).format("YYYY-MM-DD HH:mm"),
+      time: dayjs(gameStart).format("YYYY-MM-DD HH:mm"),
 
       hometeam: this.state.teamAName,
       hometeamId: this.state.teamAId,
@@ -158,16 +152,10 @@ class AdminCreateGame extends Component {
       id: dummy.id,
     };
 
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/district",
-        schoolBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/school/get/district",
+        schoolBody
       )
       .then((res) => {
         this.setState({ fetchedSchoolObject: res.data.result });
@@ -179,13 +167,8 @@ class AdminCreateGame extends Component {
     const schoolBody = {
       id: mummy.id,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/get/bySchool", schoolBody, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/get/bySchool", schoolBody)
       .then((res) => {
         this.setState({ fetchedTeam: res.data.result });
         console.log(res);
@@ -266,7 +249,7 @@ class AdminCreateGame extends Component {
                       style={{ width: 280 }}
                       value={this.state.gameDate}
                       onChange={this.onChangeGameDate}
-                      // defaultValue={moment("2020-03-08", this.dateFormat)}
+                      // defaultValue={dayjs("2020-03-08", this.dateFormat)}
                       format={this.dateFormat}
                     />
                   </Form.Item>

@@ -1,8 +1,7 @@
 import React, { Component } from "react";
-import moment from "moment";
 import { connect } from "react-redux";
 import "./SignIn";
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import "../../stylesheets/mediaQue.css";
 
@@ -46,16 +45,10 @@ class SecondaryCreateGame extends Component {
   }
 
   fetchTeamADistrict = () => {
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/district/get",
-        {},
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/district/get",
+        {}
       )
       .then((res) => {
         this.setState({ teamADistrictObj: res.data.result });
@@ -102,13 +95,8 @@ class SecondaryCreateGame extends Component {
     };
     console.log(this.props.previousGameObj);
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/save", gameObject, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/save", gameObject)
       .then((res) => {
         // console.log(res);
         if (res.data.httpStatusCode == 409) {
@@ -139,16 +127,10 @@ class SecondaryCreateGame extends Component {
       id: dummy.id,
     };
 
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/district",
-        schoolBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/school/get/district",
+        schoolBody
       )
       .then((res) => {
         this.setState({ fetchedSchoolObject: res.data.result });
@@ -160,13 +142,8 @@ class SecondaryCreateGame extends Component {
     const schoolBody = {
       id: mummy.id,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/get/bySchool", schoolBody, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/get/bySchool", schoolBody)
       .then((res) => {
         this.setState({ fetchedTeam: res.data.result });
         console.log(res);

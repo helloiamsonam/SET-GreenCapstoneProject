@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import ViewTeam from "./ViewTeam";
 import {
@@ -52,16 +52,10 @@ class AddTeam extends Component {
 
   componentDidMount() {
     const districtBody = {};
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/district/get",
-        districtBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/district/get",
+        districtBody
       )
       .then((res) => {
         this.setState({
@@ -96,15 +90,18 @@ class AddTeam extends Component {
   selectTeam = (team) => {
     console.log(`selected ${team}`);
     this.setState({ schoolTeam: team });
+    // Each case used to fall through to the next one, so every team was saved as "Girl".
     switch (team) {
       case "VG":
-        this.setState({ teamGender: "Girl" });
-      case "VB":
-        this.setState({ teamGender: "Boy" });
-      case "JVB":
-        this.setState({ teamGender: "Boy" });
       case "JVG":
         this.setState({ teamGender: "Girl" });
+        break;
+      case "VB":
+      case "JVB":
+        this.setState({ teamGender: "Boy" });
+        break;
+      default:
+        break;
     }
   };
 
@@ -122,13 +119,8 @@ class AddTeam extends Component {
       },
     };
     console.log(teamObject);
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/add", teamObject, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/add", teamObject)
       .then((res) => {
         this.success();
       });
@@ -157,16 +149,10 @@ class AddTeam extends Component {
       districtName: dummy.districtName,
       id: dummy.id,
     };
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/district",
-        schoolBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/school/get/district",
+        schoolBody
       )
       .then((res) => {
         this.setState({ school: res.data.result });

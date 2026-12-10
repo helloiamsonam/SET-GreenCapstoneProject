@@ -1,6 +1,6 @@
-import axios from "axios";
+import api, { spread } from "../../api/client";
 import { connect } from "react-redux";
-import moment from "moment";
+import dayjs from "dayjs";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
 import ViewGoodGame from "./ViewGoodDay";
@@ -15,7 +15,6 @@ import {
   Layout,
   Modal,
 } from "antd";
-import { FormInstance } from "antd/lib/form";
 
 import { FormOutlined } from "@ant-design/icons";
 // import { PlusOutlined } from "@ant-design/icons";
@@ -29,7 +28,7 @@ function processData(supply) {
   return supply.map((row) => ({
     key: row.id,
     team: row.tm.tmName,
-    date: moment(row.dte).format("YYYY-MM-DD"),
+    date: dayjs(row.dte).format("YYYY-MM-DD"),
   }));
 }
 class AddGoodDay extends Component {
@@ -45,10 +44,10 @@ class AddGoodDay extends Component {
       id: "",
       districtName: "",
     },
-    gameDate: moment().format("YYYY-MM-DD"),
-    gameStartTime: moment().format("HH:mm"),
-    gameEndTime: moment().format("HH:mm"),
-    // gameEndTime: moment()
+    gameDate: dayjs().format("YYYY-MM-DD"),
+    gameStartTime: dayjs().format("HH:mm"),
+    gameEndTime: dayjs().format("HH:mm"),
+    // gameEndTime: dayjs()
     //   .add(30, "minute")
     //   .format("HH:mm"),
     gameLocation: "",
@@ -107,20 +106,14 @@ class AddGoodDay extends Component {
       const forTeam = {
         id: ben,
       };
-      return axios.post(
-        Authtoken.getBaseUrl() + "/api/team/get/bySchool",
-        forTeam,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+      return api.post(
+        "/api/team/get/bySchool",
+        forTeam
       );
     }
 
-    axios.all([getTeam()]).then(
-      axios.spread((getHomeTeamResponse) => {
+    Promise.all([getTeam()]).then(
+      spread((getHomeTeamResponse) => {
         // Both requests are now complete
 
         this.setState({ homeTeamObj: getHomeTeamResponse.data.result });
@@ -130,13 +123,8 @@ class AddGoodDay extends Component {
 
   fetchGoodDayApi = () => {
     const noticeObj = {};
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/day/good/get/all", noticeObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/day/good/get/all", noticeObj)
       .then((res) => {
         console.log(res);
         this.setState({
@@ -149,13 +137,8 @@ class AddGoodDay extends Component {
     const deleteObj = {
       id: record.key,
     };
-    return axios
-      .post(Authtoken.getBaseUrl() + "/api/team/day/good/remove", deleteObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    return api
+      .post("/api/team/day/good/remove", deleteObj)
       .then((res) => {
         if (res.status == 200) {
           this.setState((prevState) => ({
@@ -211,17 +194,12 @@ class AddGoodDay extends Component {
       };
       console.log("Success:");
       const dayObj = {
-        dte: moment(this.state.gameDate).format("YYYY-MM-DD HH:mm"),
+        dte: dayjs(this.state.gameDate).format("YYYY-MM-DD HH:mm"),
         tm,
       };
       console.log(dayObj);
-      axios
-        .post(Authtoken.getBaseUrl() + "/api/team/day/good/save", dayObj, {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        })
+      api
+        .post("/api/team/day/good/save", dayObj)
         .then((res) => {
           this.onReset();
           if (res.data.httpStatusCode == 202) {
@@ -300,7 +278,7 @@ class AddGoodDay extends Component {
                 style={{ width: 280 }}
                 value={this.state.gameDate}
                 onChange={this.onChangeGameDate}
-                // defaultValue={moment("2020-03-08", this.dateFormat)}
+                // defaultValue={dayjs("2020-03-08", this.dateFormat)}
                 format={this.dateFormat}
               />
             </Form.Item>

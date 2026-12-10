@@ -1,9 +1,9 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import Authtoken from "../../../Utility/AuthToken";
-import Noticeboard from "../../Project/Noticeboard.js";
-import axios from "axios";
-import { gameAction, teamAction } from "../../../actions/gameAction";
+import Noticeboard from "../../Project/Noticeboard";
+import api from "../../../api/client";
+import { teamAction } from "../../../actions/gameAction";
 import { Layout, Button, notification } from "antd";
 import { Anchor } from 'antd';
 
@@ -46,15 +46,9 @@ class UserDashboard extends Component {
     };
 
     try {
-      const res = await axios.post(
-        Authtoken.getBaseUrl() + "/api/team/get/bySchool",
-        currentSchool,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+      const res = await api.post(
+        "/api/team/get/bySchool",
+        currentSchool
       );
 
       // console.log("current school teams");
@@ -82,16 +76,10 @@ class UserDashboard extends Component {
     const currentSchool = {
       id: this.props.school.id,
     };
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/game/get/BySchoolId/hasNotification",
-        currentSchool,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/game/get/BySchoolId/hasNotification",
+        currentSchool
       )
       .then((res) => {
         if (res.status == 200) {

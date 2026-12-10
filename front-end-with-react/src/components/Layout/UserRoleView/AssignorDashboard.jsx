@@ -1,7 +1,7 @@
 import "../../../stylesheets/home.css";
 import React, { Component } from "react";
 
-import Noticeboard from "../../Project/Noticeboard.js";
+import Noticeboard from "../../Project/Noticeboard";
 import { Layout } from "antd";
 import { Anchor } from "antd";
 

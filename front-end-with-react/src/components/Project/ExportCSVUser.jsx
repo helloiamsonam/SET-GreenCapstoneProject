@@ -1,14 +1,15 @@
 import React, { Component } from "react";
-import axios from "axios";
+import api, { spread } from "../../api/client";
 import { Button, Radio, Layout } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
-import { CSVLink } from "react-csv";
+import CsvLink from "../../Utility/CsvLink";
 import Authtoken from "../../Utility/AuthToken";
-import moment from "moment";
+import dayjs from "dayjs";
 import "../../stylesheets/exportCSV.css";
 
 //Filter imports
-import { Select, Form, DatePicker, PageHeader } from "antd";
+import { Select, Form, DatePicker } from "antd";
+import PageHeader from "../Layout/PageHeader";
 import { Row } from "antd";
 
 const { Option } = Select;
@@ -18,40 +19,28 @@ const { Content } = Layout;
 // Export Formatted for all data on calender.
 function processData(rawEvents) {
   console.log("inside>>", rawEvents);
-  return axios.all(
+  return Promise.all(
     rawEvents.map((event) => {
       console.log("event>>", event.hometeamId);
-      return axios
+      return Promise
         .all([
-          axios.post(
-            Authtoken.getBaseUrl() + "/api/team/get/byId",
+          api.post(
+            "/api/team/get/byId",
             {
               id: event.hometeamId,
-            },
-            {
-              headers: {
-                Authorization:
-                  "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-              },
             }
           ),
-          axios.post(
-            Authtoken.getBaseUrl() + "/api/team/get/byId",
+          api.post(
+            "/api/team/get/byId",
             {
               id: event.awayteamId,
-            },
-            {
-              headers: {
-                Authorization:
-                  "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-              },
             }
           ),
         ])
         .then(([teamData, awayTeam]) => {
           return {
-            GameDate: moment(event.time, "YYYY-MM-DD").format("YYYY/MM/DD"),
-            GameTime: moment(event.time, "YYYY-MM-DD HH:mm").format("h:mm A"),
+            GameDate: dayjs(event.time, "YYYY-MM-DD").format("YYYY/MM/DD"),
+            GameTime: dayjs(event.time, "YYYY-MM-DD HH:mm").format("h:mm A"),
             // Level: findTeamLevel(event.hometeam),
             Level: teamData.data.result.tmClass,
             HomeTeam: event.hometeam,
@@ -92,15 +81,6 @@ class ExportCSVUser extends Component {
 
   componentDidMount() {}
 
-  headers = [
-    { label: "Date", key: "GameDate" },
-    { label: "Time", key: "GameTime" },
-    { label: "Level", key: "Level" },
-    { label: "Home-Team", key: "HomeTeam" },
-    { label: "Home-Level", key: "HomeLevel" },
-    { label: "Away-Team", key: "AwayTeam" },
-    { label: "Away-Level", key: "AwayLevel" },
-  ];
 
   filterByGate = (value) => {
     console.log(value);
@@ -132,16 +112,10 @@ class ExportCSVUser extends Component {
 
   fetchSchool = () => {
     const emptyBody = {};
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/all",
-        emptyBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/school/get/all",
+        emptyBody
       )
       .then((res) => {
         console.log(res);
@@ -155,13 +129,8 @@ class ExportCSVUser extends Component {
     const teamObj = {
       id: this.state.selectedSchoolId,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/get/bySchool", teamObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/get/bySchool", teamObj)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           console.log(res);
@@ -201,16 +170,11 @@ class ExportCSVUser extends Component {
   fetchAllTeam = () => {
     function getTeam() {
       const forTeam = {};
-      return axios.post(Authtoken.getBaseUrl() + "/api/team/get", forTeam, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      });
+      return api.post("/api/team/get", forTeam);
     }
 
-    axios.all([getTeam()]).then(
-      axios.spread((allTeam) => {
+    Promise.all([getTeam()]).then(
+      spread((allTeam) => {
         console.log(allTeam);
         // Both requests are now complete
         console.log(allTeam.data.result);
@@ -225,20 +189,13 @@ class ExportCSVUser extends Component {
     console.log("I have been triggred");
 
     const emptyBody = {};
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/get/all", emptyBody, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/get/all", emptyBody)
       .then((res) => {
         if (res.data.httpStatusCode == 202) {
           console.log(res);
           console.log(this.state.selectedTeamId);
-          let myData = [];
-
-          myData = res.data.result.filter((myGames) =>
+          const myData = res.data.result.filter((myGames) =>
             //  console.log(myTeamId.has(myGames.awayteamId));
             this.state.selectedSchoolId
               ? myGames.hometeamId == this.state.selectedTeamId ||
@@ -317,7 +274,7 @@ class ExportCSVUser extends Component {
           </p>
         </div>{" "}
         <Form {...formLayout}>
-          <form onSubmit={this.sortByTeam}>
+          <div>
             <Row>
               <div
                 style={{
@@ -395,7 +352,7 @@ class ExportCSVUser extends Component {
                 )}
               </div>
             </Row>
-          </form>
+          </div>
         </Form>
         {this.state.showTeamForm ? (
           <Form {...formLayout}>
@@ -493,7 +450,7 @@ class ExportCSVUser extends Component {
                       }
                     >
                       {
-                        <CSVLink
+                        <CsvLink filename="schedule.csv"
                           headers={this.headers}
                           data={this.state.exportObject}
                         >
@@ -501,7 +458,7 @@ class ExportCSVUser extends Component {
                             {" "}
                             Export All Schedule
                           </span>
-                        </CSVLink>
+                        </CsvLink>
                       }
                     </Button>
                   </Form.Item>

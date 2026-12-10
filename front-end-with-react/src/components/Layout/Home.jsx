@@ -1,8 +1,8 @@
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
 
-import Noticeboard from "../Project/Noticeboard.js";
+import Noticeboard from "../Project/Noticeboard";
 import "../../App.css";
 import "../../stylesheets/layout.css";
 import { Layout, Carousel, Card, Typography } from "antd";
@@ -21,8 +21,8 @@ class Home extends Component {
   componentDidMount() {
     const noticeObj = { data: 1 };
 
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/notice/get", noticeObj, {
+    api
+      .post("/api/notice/get", noticeObj, {
         headers: {},
       })
       .then((res) => {

@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import ViewSchool from "./ViewSchool";
 import { Form, Input, Button, Layout, List, Select, Skeleton } from "antd";
@@ -34,16 +34,10 @@ class AddSchool extends Component {
 
   componentDidMount() {
     const districtBody = {};
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/district/get",
-        districtBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/district/get",
+        districtBody
       )
       .then((res) => {
         this.setState({
@@ -71,13 +65,8 @@ class AddSchool extends Component {
         districtName: this.state.selectedD.districtName,
       },
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/location/school/add", schoolObj, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/location/school/add", schoolObj)
       .then((res) => {
         window.alert("The School has been added successfully!!");
         window.location.reload();

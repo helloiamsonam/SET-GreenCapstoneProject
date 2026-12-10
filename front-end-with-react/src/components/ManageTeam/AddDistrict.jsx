@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 
-import axios from "axios";
+import api from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import { Form, Input, Button, Layout, List, Skeleton } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
@@ -24,16 +24,10 @@ class AddDistrict extends Component {
 
   componentDidMount() {
     const districtBody = {};
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/district/get",
-        districtBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/district/get",
+        districtBody
       )
       .then((res) => {
         console.log(res.data);
@@ -61,13 +55,8 @@ class AddDistrict extends Component {
     const gameObject = {
       districtName: this.state.district,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/location/district/add", gameObject, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/location/district/add", gameObject)
       .then((res) => {
         console.log(res);
         // window.alert("The Game has been created successfully!!");
@@ -80,16 +69,10 @@ class AddDistrict extends Component {
     const deleteObject = {
       id: item.id,
     };
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/district/remove",
-        deleteObject,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/district/remove",
+        deleteObject
       )
       .then((res) => {
         console.log(res);

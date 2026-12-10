@@ -1,8 +1,8 @@
 import React, { Component } from "react";
-import moment from "moment";
+import dayjs from "dayjs";
 import { connect } from "react-redux";
 import "./SignIn";
-import axios from "axios";
+import api, { spread } from "../../api/client";
 import Authtoken from "../../Utility/AuthToken";
 import "../../stylesheets/mediaQue.css";
 
@@ -51,10 +51,10 @@ class CreateGame extends Component {
       id: "",
       districtName: "",
     },
-    gameDate: moment().format("YYYY-MM-DD"),
-    gameStartTime: moment().format("HH:mm"),
-    gameEndTime: moment().format("HH:mm"),
-    // gameEndTime: moment()
+    gameDate: dayjs().format("YYYY-MM-DD"),
+    gameStartTime: dayjs().format("HH:mm"),
+    gameEndTime: dayjs().format("HH:mm"),
+    // gameEndTime: dayjs()
     //   .add(30, "minute")
     //   .format("HH:mm"),
     gameLocation: "",
@@ -77,31 +77,19 @@ class CreateGame extends Component {
       const forTeam = {
         id: ben,
       };
-      return axios.post(
-        Authtoken.getBaseUrl() + "/api/team/get/bySchool",
-        forTeam,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+      return api.post(
+        "/api/team/get/bySchool",
+        forTeam
       );
     }
     function awayDistrict() {
-      return axios.post(
-        Authtoken.getBaseUrl() + "/api/location/district/get",
-        {},
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+      return api.post(
+        "/api/location/district/get",
+        {}
       );
     }
-    axios.all([getTeam(), awayDistrict()]).then(
-      axios.spread((getHomeTeamResponse, getDistrictResponse) => {
+    Promise.all([getTeam(), awayDistrict()]).then(
+      spread((getHomeTeamResponse, getDistrictResponse) => {
         // Both requests are now complete
 
         this.setState({ homeTeamObj: getHomeTeamResponse.data.result });
@@ -184,21 +172,21 @@ class CreateGame extends Component {
 
   gameSubmit(e) {
     e.preventDefault();
-    const startDate = moment(this.state.gameDate)
+    const startDate = dayjs(this.state.gameDate)
       .set("hours", 0)
       .set("minutes", 0);
-    const startTime = moment(this.state.gameStartTime, "HH:mm");
-    const endTime = moment(this.state.gameEndTime, "HH:mm");
+    const startTime = dayjs(this.state.gameStartTime, "HH:mm");
+    const endTime = dayjs(this.state.gameEndTime, "HH:mm");
 
-    const gameStart = moment(startDate)
-      .add(startTime.hours(), "hour")
-      .add(startTime.minutes(), "minute");
+    const gameStart = dayjs(startDate)
+      .add(startTime.hour(), "hour")
+      .add(startTime.minute(), "minute");
 
-    const gameDuration = moment.duration(endTime.diff(startTime)).as("minutes");
+    const gameDuration = dayjs.duration(endTime.diff(startTime)).as("minutes");
     console.log(gameDuration);
 
     const gameObject = {
-      time: moment(gameStart).format("YYYY-MM-DD HH:mm"),
+      time: dayjs(gameStart).format("YYYY-MM-DD HH:mm"),
 
       awayteam: this.state.againstTeam,
       awayteamId: this.state.awayteamId,
@@ -217,13 +205,8 @@ class CreateGame extends Component {
     };
 
     console.log(gameObject);
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/game/save", gameObject, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/game/save", gameObject)
       .then((res) => {
         // console.log(res);
         if (res.data.httpStatusCode == 409) {
@@ -262,13 +245,8 @@ class CreateGame extends Component {
     const awayTeamBody = {
       id: schoolV.id,
     };
-    axios
-      .post(Authtoken.getBaseUrl() + "/api/team/get/bySchool", awayTeamBody, {
-        headers: {
-          Authorization:
-            "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-        },
-      })
+    api
+      .post("/api/team/get/bySchool", awayTeamBody)
       .then((res) => {
         // console.log("i am team  by school id");
         console.log(res.data.result);
@@ -300,16 +278,10 @@ class CreateGame extends Component {
       districtName: dummy.districtName,
       id: dummy.id,
     };
-    axios
+    api
       .post(
-        Authtoken.getBaseUrl() + "/api/location/school/get/district",
-        schoolBody,
-        {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        }
+        "/api/location/school/get/district",
+        schoolBody
       )
       .then((res) => {
         // console.log("i am school by district");
@@ -403,7 +375,7 @@ class CreateGame extends Component {
                     style={{ width: 280 }}
                     value={this.state.gameDate}
                     onChange={this.onChangeGameDate}
-                    // defaultValue={moment("2020-03-08", this.dateFormat)}
+                    // defaultValue={dayjs("2020-03-08", this.dateFormat)}
                     format={this.dateFormat}
                   />
                 </Form.Item>

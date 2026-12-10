@@ -1,6 +1,6 @@
-import axios from "axios";
+import api from "../../api/client";
 import { connect } from "react-redux";
-import moment from "moment";
+import dayjs from "dayjs";
 import Authtoken from "../../Utility/AuthToken";
 import React, { Component } from "react";
 import ViewEvent from "./ViewEvent";
@@ -18,7 +18,6 @@ import {
   TimePicker,
 } from "antd";
 import { FormOutlined } from "@ant-design/icons";
-import { FormInstance } from "antd/lib/form";
 const { RangePicker } = TimePicker;
 
 // import { PlusOutlined } from "@ant-design/icons";
@@ -38,11 +37,11 @@ class AddEventDay extends Component {
       id: "",
       districtName: "",
     },
-    startDate: moment().format("YYYY-MM-DD"),
-    endDate: moment().format("YYYY-MM-DD"),
-    // gameStartTime: moment().format("HH:mm"),
-    // gameEndTime: moment().format("HH:mm"),
-    // gameEndTime: moment()
+    startDate: dayjs().format("YYYY-MM-DD"),
+    endDate: dayjs().format("YYYY-MM-DD"),
+    // gameStartTime: dayjs().format("HH:mm"),
+    // gameEndTime: dayjs().format("HH:mm"),
+    // gameEndTime: dayjs()
     //   .add(30, "minute")
     //   .format("HH:mm"),
     gameLocation: "",
@@ -111,18 +110,13 @@ class AddEventDay extends Component {
     const onFinish = () => {
       console.log("Success:");
       const eventObj = {
-        dte: moment(this.state.startDate).format("YYYY-MM-DD HH:mm"),
-        endDate: moment(this.state.endDate).format("YYYY-MM-DD HH:mm"),
+        dte: dayjs(this.state.startDate).format("YYYY-MM-DD HH:mm"),
+        endDate: dayjs(this.state.endDate).format("YYYY-MM-DD HH:mm"),
         reason: this.state.reason,
       };
       console.log(eventObj);
-      axios
-        .post(Authtoken.getBaseUrl() + "/api/admin/day/ban", eventObj, {
-          headers: {
-            Authorization:
-              "Bearer " + Authtoken.getUserInfo().token.split(" ")[1],
-          },
-        })
+      api
+        .post("/api/admin/day/ban", eventObj)
         .then((res) => {
           this.onReset();
           if (res.data.httpStatusCode == 202) {
@@ -183,7 +177,7 @@ class AddEventDay extends Component {
                 style={{ width: 280 }}
                 value={this.state.gameDate}
                 onChange={this.onChangeStartDate}
-                // defaultValue={moment("2020-03-08", this.dateFormat)}
+                // defaultValue={dayjs("2020-03-08", this.dateFormat)}
                 format={this.dateFormat}
               />
             </Form.Item>
@@ -200,7 +194,7 @@ class AddEventDay extends Component {
                 style={{ width: 280 }}
                 value={this.state.gameDate}
                 onChange={this.onChangeEndDate}
-                // defaultValue={moment("2020-03-08", this.dateFormat)}
+                // defaultValue={dayjs("2020-03-08", this.dateFormat)}
                 format={this.dateFormat}
               />
             </Form.Item>
