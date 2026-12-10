@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.Date;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -72,6 +73,37 @@ public class Game implements Serializable {
     @PreUpdate
     protected void onUpdate() {
         this.update_At = new Date();
+    }
+
+    // Explicit accessors keep the JSON names the frontend has always used (urequester, ...).
+    @JsonProperty("urequester")
+    public String getURequester() {
+        return uRequester;
+    }
+
+    @JsonProperty("urequester")
+    public void setURequester(String uRequester) {
+        this.uRequester = uRequester;
+    }
+
+    @JsonProperty("uacceptor")
+    public String getUAcceptor() {
+        return uAcceptor;
+    }
+
+    @JsonProperty("uacceptor")
+    public void setUAcceptor(String uAcceptor) {
+        this.uAcceptor = uAcceptor;
+    }
+
+    @JsonProperty("uapprover")
+    public String getUApprover() {
+        return uApprover;
+    }
+
+    @JsonProperty("uapprover")
+    public void setUApprover(String uApprover) {
+        this.uApprover = uApprover;
     }
 
     /** @return the duration of the game in milliseconds. */

@@ -129,6 +129,11 @@ class SetgreenApplicationTests {
         String saved = mvc.perform(post("/api/game/save").header("Authorization", coach1)
                         .contentType(MediaType.APPLICATION_JSON).content(game))
                 .andExpect(jsonPath("$.httpStatusCode").value(202))
+                .andExpect(jsonPath("$.result.urequester").value("coach1@test.local"))
+                .andExpect(jsonPath("$.result", not(hasKey("URequester"))))
+                .andExpect(jsonPath("$.result", not(hasKey("uRequester"))))
+                .andExpect(jsonPath("$.result.time").value(when))
+                .andExpect(jsonPath("$.result.awayAccepted").value(false))
                 .andReturn().getResponse().getContentAsString();
         Number id = JsonPath.read(saved, "$.result.id");
 
